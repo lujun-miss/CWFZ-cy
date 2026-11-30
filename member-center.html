@@ -398,7 +398,7 @@
                     </div>
                     <!-- 渠道 3：粘贴全文 -->
                     <div id="contribChTextPanel" class="mb-4 hidden">
-                        <textarea id="contribTextInput" rows="6" placeholder="复制政策通知原文粘贴到此处（标题、发文单位、申报条件、支持方式等），系统自动识别关键字段" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
+                        <textarea id="contribTextInput" rows="6" placeholder="复制政策通知原文粘贴到此处（标题、主管部门、申报条件、支持方式等），系统自动识别关键字段" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
                         <div class="flex items-center justify-between mt-2 gap-2">
                             <div class="text-[10px] text-slate-400">排版不规范也没关系，系统自动整理</div>
                             <div class="flex gap-2 flex-shrink-0">
@@ -432,7 +432,7 @@
                                     <input id="c_docNo" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                                 </div>
                                 <div>
-                                    <label class="text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">发文部门</label>
+                                    <label class="text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">主管部门</label>
                                     <input id="c_dept" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                                 </div>
                             </div>
@@ -446,7 +446,7 @@
                             </div>
                             <div class="border-t border-slate-100 pt-3">
                                 <div>
-                                    <label class="text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">政策层级 <span class="text-rose-400">*</span> <span class="text-[9px] text-slate-400 font-normal px-1.5 py-0.5 bg-amber-100 text-amber-600 rounded">自动预判，请确认</span></label>
+                                    <label class="text-xs font-bold text-slate-600 mb-1 flex items-center gap-1.5">政策级别 <span class="text-rose-400">*</span> <span class="text-[9px] text-slate-400 font-normal px-1.5 py-0.5 bg-amber-100 text-amber-600 rounded">自动预判，请确认</span></label>
                                     <select id="c_level" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                                         <option value="国家级">国家级</option>
                                         <option value="省级">省级</option>
@@ -455,7 +455,7 @@
                                         <option value="通知公告">通知公告</option>
                                     </select>
                                 </div>
-                                <div class="mt-1.5 text-[10px] text-slate-400"><i class="fa fa-info-circle mr-0.5"></i>策能值不区分政策层级，采纳即得 30；新政策无需审核，提交后直接入库并立即到账</div>
+                                <div class="mt-1.5 text-[10px] text-slate-400"><i class="fa fa-info-circle mr-0.5"></i>策能值不区分政策级别，采纳即得 30；新政策无需审核，提交后直接入库并立即到账</div>
                             </div>
                             <div>
                                 <label class="text-xs font-bold text-slate-600 mb-1">备注（选填）</label>
@@ -1365,7 +1365,7 @@
             };
         }
 
-        // 层级自动预判：按发文部门关键词推断（真实系统由后端规则给出，此处规则演示）
+        // 层级自动预判：按主管部门关键词推断（真实系统由后端规则给出，此处规则演示）
         function contribInferLevel(name, dept) {
             var s = (name || '') + (dept || '');
             if (/科技部|财政部|工信部|发改委|税务总局|国家/.test(s)) return '国家级';
@@ -1418,9 +1418,9 @@
                 var nameOk = nName.length >= 4 && pName && (pName.indexOf(nName) > -1 || nName.indexOf(pName) > -1);
                 var deptOk = myDept && pDept && (pDept.indexOf(myDept) > -1 || myDept.indexOf(pDept) > -1);
                 if (nDocNo && pDocNo && nDocNo === pDocNo) {
-                    // 文号一致需名称或发文单位佐证；否则仅提示“文号冲突”，提交后由运营核实
-                    if (nameOk || deptOk) { dup = { block: true, kind: 'lib', label: '该政策已在政策库', match: p.title || p.name, why: '文号一致且名称/发文单位可佐证' }; break; }
-                    if (!dup) dup = { block: false, kind: 'conflict', label: '文号与库内政策相同，但名称/发文单位差异较大', match: p.title || p.name, why: '可能为换版重发或编号撞码，提交后由运营核实' };
+                    // 文号一致需名称或主管部门佐证；否则仅提示“文号冲突”，提交后由运营核实
+                    if (nameOk || deptOk) { dup = { block: true, kind: 'lib', label: '该政策已在政策库', match: p.title || p.name, why: '文号一致且名称/主管部门可佐证' }; break; }
+                    if (!dup) dup = { block: false, kind: 'conflict', label: '文号与库内政策相同，但名称/主管部门差异较大', match: p.title || p.name, why: '可能为换版重发或编号撞码，提交后由运营核实' };
                 }
                 if (link && pLink && contribNorm(link) === pLink) { dup = { block: true, kind: 'lib', label: '该政策已在政策库', match: p.title || p.name, why: '来源链接一致' }; break; }
                 if (nName.length >= 6 && pName && (pName.indexOf(nName) > -1 || nName.indexOf(pName) > -1)) { dup = { block: true, kind: 'lib', label: '该政策已在政策库', match: p.title || p.name, why: '名称高度相似' }; break; }

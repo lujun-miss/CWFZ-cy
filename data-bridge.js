@@ -2344,7 +2344,7 @@
                 ]},
                 { title: '二、项目概况', fields: [
                     { key: 'projName', label: '项目名称', source: 'project.name' },
-                    { key: 'projLevel', label: '项目级别', source: 'project.level' },
+                    { key: 'projLevel', label: '政策级别', source: 'project.level' },
                     { key: 'projDept', label: '主管部门', source: 'project.dept' },
                     { key: 'subsidy', label: '预计扶持', source: 'project.subsidy' },
                     { key: 'deadline', label: '申报截止', source: 'project.deadline' }
@@ -2377,7 +2377,7 @@
                 ]},
                 { title: '二、项目概况', fields: [
                     { key: 'projName', label: '项目名称', source: 'project.name' },
-                    { key: 'projLevel', label: '项目级别', source: 'project.level' },
+                    { key: 'projLevel', label: '政策级别', source: 'project.level' },
                     { key: 'projDept', label: '主管部门', source: 'project.dept' },
                     { key: 'subsidy', label: '预计扶持', source: 'project.subsidy' },
                     { key: 'deadline', label: '申报截止', source: 'project.deadline' }
@@ -2427,7 +2427,7 @@
     // 贡献记录结构：{ id, uploaderId, uploaderName, fileName, ocr:{name, docNo, dept, date},
     //                 province, industry, level, remark, points, status:'pending|approved|rejected',
     //                 reviewedBy, reviewedAt, rejectReason, createdAt }
-    // 积分规则：不区分政策层级（国家/省/市/区县），采纳即得，统一 30 策能值
+    // 积分规则：不区分政策级别（国家/省/市/区县），采纳即得，统一 30 策能值
     const CONTRIB_POINTS = { '国家级': 30, '省级': 30, '市级': 30, '区县级': 30, '通知公告': 30 };
     const CONTRIB_POINT_UNIFIED = 30;
 
@@ -2612,7 +2612,7 @@
         return { item: item, policy: policy };
     }
 
-    /** 运营审核通过 → 给上传用户加积分（opts.level 可修正政策层级，积分按修正后层级结算，防止误选/误判导致积分失实） */
+    /** 运营审核通过 → 给上传用户加积分（opts.level 可修正政策级别，积分按修正后层级结算，防止误选/误判导致积分失实） */
     function approveContribution(id, opts) {
         var list = loadContributions();
         var item = null;

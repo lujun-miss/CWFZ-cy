@@ -402,7 +402,7 @@
             var body = conds.length
                 ? article + '　申报' + p.name + '的主体应当同时满足下列条件：' + conds.map(function(c, i){ return '（' + ['一','二','三','四','五'][i] + '）' + c + '；'; }).join('') + '具体申报要求以主管部门当年度发布的申报通知为准。'
                 : article + '　' + p.name + '面向符合条件的企业常年受理，申报主体按属地主管部门发布的申报通知要求提交材料，经审核、公示后按规定享受相应扶持。';
-            return body + '（发布部门：' + (p.dept || '主管部门') + '，施行日期：' + (p.effective || '以发文为准') + '）';
+            return body + '（主管部门：' + (p.dept || '主管部门') + '，施行日期：' + (p.effective || '以发文为准') + '）';
         }
         function openPolicyDetail(pid, article) {
             var p = POLICIES.filter(function(x){ return x.id === pid; })[0];

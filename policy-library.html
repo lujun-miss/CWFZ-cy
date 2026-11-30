@@ -146,8 +146,8 @@
                     <tr class="bg-slate-50 text-slate-500 text-xs uppercase">
                         <th class="px-5 py-3 text-left font-bold"><input type="checkbox" class="rounded text-purple-600"></th>
                         <th class="px-5 py-3 text-left font-bold">政策名称</th>
-                        <th class="px-5 py-3 text-left font-bold">发文部门</th>
-                        <th class="px-5 py-3 text-left font-bold">政策层级</th>
+                        <th class="px-5 py-3 text-left font-bold">主管部门</th>
+                        <th class="px-5 py-3 text-left font-bold">政策级别</th>
                         <th class="px-5 py-3 text-left font-bold">信息类型</th>
                         <th class="px-5 py-3 text-left font-bold">来源</th>
                         <th class="px-5 py-3 text-left font-bold">适用行业</th>
@@ -316,14 +316,14 @@
                     <h3 class="text-sm font-black text-amber-800 flex items-center"><i class="fa fa-user-plus mr-2"></i>用户贡献审核</h3>
                     <p class="text-[11px] text-amber-700 mt-1">新政策由系统查重后自动入库并即时发放策能值，无需人工审核；仅与库内政策存在文号冲突等可疑情况才进入本列表，由你核实修正后通过或驳回</p>
                     <div class="flex items-center gap-2 mt-1 flex-wrap">
-                        <p class="text-[10px] text-amber-600/80"><i class="fa fa-filter mr-1"></i>查重规则：文号一致且名称/发文单位可佐证 → 原文链接一致 → 名称+发文单位一致 → 名称高相似 → 正文相似</p>
+                        <p class="text-[10px] text-amber-600/80"><i class="fa fa-filter mr-1"></i>查重规则：文号一致且名称/主管部门可佐证 → 原文链接一致 → 名称+主管部门一致 → 名称高相似 → 正文相似</p>
                         <button onclick="toggleContribRuleDetail()" id="contribRuleToggle" class="text-[10px] font-bold text-amber-700 underline decoration-dotted hover:text-amber-900"><i class="fa fa-angle-down mr-0.5"></i>判定档位</button>
                     </div>
                     <div id="contribRuleDetail" class="hidden mt-2 p-3 bg-white/80 border border-amber-100 rounded-lg space-y-1.5 text-[10px] leading-relaxed text-slate-600">
-                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 font-bold mr-1">判定重复 100%</span>文号一致，且名称相似或发文单位一致（满足任一即可）；重复提交 / 转载页，建议驳回</div>
-                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold mr-1">文号冲突 · 需核实 85%</span>文号一致，但名称不相似且发文单位也不一致；可能是换版重发或地方文号撞码，核实后再通过或驳回</div>
-                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 font-bold mr-1">疑似修订版</span>文号缺失或不同，但名称实际相似度 ≥60%（字符二元组重合），且发文单位一致或发布日期不早于库内版本，通过后作为新版本关联归档</div>
-                        <div class="pt-1.5 border-t border-amber-100 text-slate-500"><i class="fa fa-sort-amount-desc mr-1"></i>兜底顺序：原文链接一致 → 名称+发文单位一致 → 名称一致 → 名称相似度 ≥60% → 正文相似度 ≥70%；100/98/97/93/85 为身份信号档位分，紫档显示实际文本相似度；展示优先级：重复 > 文号冲突 > 修订版</div>
+                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 font-bold mr-1">判定重复 100%</span>文号一致，且名称相似或主管部门一致（满足任一即可）；重复提交 / 转载页，建议驳回</div>
+                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold mr-1">文号冲突 · 需核实 85%</span>文号一致，但名称不相似且主管部门也不一致；可能是换版重发或地方文号撞码，核实后再通过或驳回</div>
+                        <div><span class="inline-block px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 font-bold mr-1">疑似修订版</span>文号缺失或不同，但名称实际相似度 ≥60%（字符二元组重合），且主管部门一致或发布日期不早于库内版本，通过后作为新版本关联归档</div>
+                        <div class="pt-1.5 border-t border-amber-100 text-slate-500"><i class="fa fa-sort-amount-desc mr-1"></i>兜底顺序：原文链接一致 → 名称+主管部门一致 → 名称一致 → 名称相似度 ≥60% → 正文相似度 ≥70%；100/98/97/93/85 为身份信号档位分，紫档显示实际文本相似度；展示优先级：重复 > 文号冲突 > 修订版</div>
                     </div>
                 </div>
                 <div class="text-[11px] text-amber-700">
@@ -551,7 +551,7 @@
                         <div class="flex items-center gap-2 mb-3">
                             <span class="text-sm font-black text-slate-700">原文可直接取到</span>
                             <span class="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded font-bold">自动填充</span>
-                            <span class="text-[10px] text-slate-400">标题、文号、发文部门、施行/失效日期等原文明确写明的字段</span>
+                            <span class="text-[10px] text-slate-400">标题、文号、主管部门、施行/失效日期等原文明确写明的字段</span>
                         </div>
                     <div class="grid grid-cols-2 gap-5">
                     <div class="col-span-2">
@@ -563,7 +563,7 @@
                         <input type="text" value="国科发火〔2016〕32号" class="policy-docno w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-2">发文部门 <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-bold text-slate-600 mb-2">主管部门 <span class="text-slate-400 font-normal text-xs">(即政策发文部门)</span> <span class="text-rose-500">*</span></label>
                         <input type="text" value="科技部" oninput="refreshAllCitations()" class="policy-dept w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white">
                     </div>
                     <div>
@@ -646,7 +646,7 @@
                         </div>
                         <div class="grid grid-cols-2 gap-5" id="inferredGroup">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-2">政策层级</label>
+                        <label class="block text-xs font-bold text-slate-600 mb-2">政策级别</label>
                         <select class="policy-level inferred-field w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                             <option>国家级</option><option>省级</option><option>市级</option><option>区县级</option>
                         </select>
@@ -663,15 +663,15 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-2">所属省份 <span class="text-slate-400 font-normal">(国家级选全国)</span></label>
-                        <select class="policy-province inferred-field w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
-                            <option>全国</option><option>四川省</option><option>广东省</option><option>浙江省</option><option>江苏省</option><option>北京市</option><option>上海市</option>
+                        <select class="policy-province inferred-field w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" onchange="onPolicyProvinceChange()">
+                            <option>全国</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-2">适用市 / 区县 <span class="text-slate-400 font-normal">(政策中心按此归档)</span></label>
                         <div class="flex gap-2">
-                            <input type="text" placeholder="城市，如：成都市" class="policy-city inferred-field w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white">
-                            <input type="text" placeholder="区县，如：高新区" class="policy-district inferred-field w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white">
+                            <select placeholder="城市" class="policy-city inferred-field w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white disabled:text-slate-400" onchange="onPolicyCityChange()"><option value="">全部地市</option></select>
+                            <select placeholder="区县" class="policy-district inferred-field w-1/2 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white disabled:text-slate-400"><option value="">全部区县</option></select>
                         </div>
                     </div>
                     </div>
@@ -699,9 +699,30 @@
                             <span id="aiChipBatch" class="hidden text-[10px] px-1.5 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded font-bold flex-shrink-0"><i class="fa fa-magic mr-0.5"></i>初稿 · 待确认</span>
                         </div>
                         <div class="mb-3">
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5">申报名称 <span class="text-slate-400 font-normal">(选填，具体可申报事项名称，如「2026年度高新技术企业认定」；留空则展示政策名称)</span></label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5">申报类型 <span class="text-amber-600 font-bold">★推荐填写</span></label>
+                            <select class="policy-projtype w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white">
+                                <option value="">— 未分类（关键词自动匹配）—</option>
+                                <option value="gaoqi">高新技术企业认定</option>
+                                <option value="zjtx">专精特新企业</option>
+                                <option value="rdjj">研发费用加计扣除</option>
+                                <option value="rdbt">研发补贴/立项</option>
+                                <option value="kjzx">科技型中小企业</option>
+                                <option value="dlq">瞪羚企业认定</option>
+                                <option value="ssjh">税收减免</option>
+                                <option value="zscq">知识产权</option>
+                                <option value="jgsb">技术改造</option>
+                                <option value="cgzh">科技成果转化</option>
+                                <option value="szjj">数字经济</option>
+                                <option value="ipcj">集成电路</option>
+                                <option value="other">其他（不在以上类型内）</option>
+                            </select>
+                            <p class="text-[10.5px] text-slate-400 mt-1"><i class="fa fa-info-circle mr-1"></i>运营选申报项目类型时，优先匹配人工打标；留空则用政策名称关键词自动归类。</p>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5 mt-3">申报名称 <span class="text-slate-400 font-normal">(选填，具体可申报事项名称，如「2026年度高新技术企业认定」；留空则展示政策名称)</span></label>
                             <input type="text" class="policy-declname w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white" placeholder="如：2026年度高新技术企业认定">
                             <p class="text-[10.5px] text-slate-400 mt-1"><i class="fa fa-info-circle mr-1"></i>政策名称是制度/文件名称；申报名称是年度可申报事项名称，申报日历与申报配置优先展示申报名称，批次作为细分。</p>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5 mt-3">归入申报项目 <span class="text-slate-400 font-normal">(选填，地方申报名称不同但属于同一事项时选择)</span></label>
+                            <select class="policy-decl-project w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white"></select>
+                            <p class="text-[10.5px] text-slate-400 mt-1">不选择时，仅与申报名称一致的政策自动合并；选择后按指定项目关联，不会被后续名称同步覆盖。</p>
                         </div>
                         <div id="batchList" class="space-y-2 mb-2"></div>
                         <button onclick="addBatch()" class="w-full py-2.5 border border-dashed border-slate-300 text-emerald-600 rounded-xl text-sm font-bold hover:bg-emerald-50/40 transition-all flex items-center justify-center">
@@ -800,11 +821,11 @@
                             <input id="aiDocNo" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5">发文部门</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5">主管部门</label>
                             <input id="aiDept" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5">政策层级</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5">政策级别</label>
                             <select id="aiLevel" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                                 <option>国家级</option><option>省级</option><option>市级</option><option>区县级</option>
                             </select>
@@ -875,6 +896,7 @@
         </div>
     </div>
 
+    <script src="region-data.js?v=20261127"></script>
     <script src="data-bridge.js?v=20261012a"></script>
     <script>
         // ===== 解析新政策 =====
@@ -1371,6 +1393,7 @@
                 var el = m.querySelector(sel);
                 if (el) el.value = picks[sel];
             });
+            onPolicyProvinceChange();
             setIndustries('全行业');
             // 原文链接：采集入库时自动带出，智能补全时兜底填充
             var linkEl = m.querySelector('.policy-source-link');
@@ -1437,6 +1460,70 @@
             btn.classList.add('bg-white','shadow-sm','text-purple-600','border','border-slate-100');
         }
 
+        // ===== 地区三级联动（省 → 市 → 区县，单选）=====
+        function _regionData() {
+            return (typeof window !== 'undefined' && window.REGION_DATA) || { provinces: [], cityMap: {}, districtMap: {} };
+        }
+        function initPolicyProvinceOptions() {
+            var m = document.getElementById('editModal');
+            if (!m) return;
+            var sel = m.querySelector('.policy-province');
+            if (!sel) return;
+            var cur = sel.value || '全国';
+            sel.innerHTML = '<option>全国</option>' + (_regionData().provinces || []).map(function(p) {
+                return '<option>' + p + '</option>';
+            }).join('');
+            sel.value = cur;
+            fillPolicyCities(cur, '');
+            fillPolicyDistricts('', '');
+        }
+        function fillPolicyCities(prov, city) {
+            var m = document.getElementById('editModal');
+            var sel = m && m.querySelector('.policy-city');
+            if (!sel) return;
+            var list = prov && prov !== '全国' ? ((_regionData().cityMap || {})[prov] || []) : [];
+            sel.innerHTML = '<option value="">全部地市</option>' + list.map(function(c) {
+                return '<option value="' + c + '">' + c + '</option>';
+            }).join('');
+            sel.value = city && list.indexOf(city) > -1 ? city : '';
+            sel.disabled = !list.length;
+        }
+        function fillPolicyDistricts(city, district) {
+            var m = document.getElementById('editModal');
+            var sel = m && m.querySelector('.policy-district');
+            if (!sel) return;
+            var list = city ? ((_regionData().districtMap || {})[city] || []) : [];
+            sel.innerHTML = '<option value="">全部区县</option>' + list.map(function(d) {
+                return '<option value="' + d + '">' + d + '</option>';
+            }).join('');
+            sel.value = district && list.indexOf(district) > -1 ? district : '';
+            sel.disabled = !list.length;
+        }
+        function onPolicyProvinceChange() {
+            var m = document.getElementById('editModal');
+            var prov = m.querySelector('.policy-province').value;
+            fillPolicyCities(prov, '');
+            fillPolicyDistricts('', '');
+        }
+        function onPolicyCityChange() {
+            var m = document.getElementById('editModal');
+            fillPolicyDistricts(m.querySelector('.policy-city').value, '');
+        }
+
+        function fillDeclProjectOptions() {
+            var sel = document.querySelector('#editModal .policy-decl-project');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">按申报名称自动匹配；无同名则新建项目</option>';
+            var projects = [];
+            try { projects = DataBridge.loadDeclarationProjects() || []; } catch (e) {}
+            projects.forEach(function(p) {
+                var opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name;
+                sel.appendChild(opt);
+            });
+        }
+
         function openEditModal(policyId){
             var m=document.getElementById('editModal');
             m.classList.remove('hidden');
@@ -1445,19 +1532,23 @@
             document.getElementById('conditionList').innerHTML = '';
             clearBatches();
             showAiSectionChips(false); // 打开弹窗默认人工维护态，自动填充后再亮标识
+            fillDeclProjectOptions();
             if (policyId) {
                 // 编辑现有政策：回填条件
                 var p = POLICY_LIBRARY.find(function(x){return x.id === policyId;});
                 if (p) {
                     m.querySelector('.policy-name').value = p.name || '';
+                    m.querySelector('.policy-projtype').value = p.projType || '';
                     m.querySelector('.policy-declname').value = p.declName || '';
+                    m.querySelector('.policy-decl-project').value = p.declProjectId || '';
                     m.querySelector('.policy-dept').value = p.dept || '';
                     if (p.level) m.querySelector('.policy-level').value = p.level;
                     m.querySelector('.policy-infotype').value = policyInfoType(p);
                     var rg = p.region || {};
-                    m.querySelector('.policy-province').value = rg.province || (p.level === '国家级' ? '全国' : '四川省');
-                    m.querySelector('.policy-city').value = rg.city || '';
-                    m.querySelector('.policy-district').value = rg.district || '';
+                    var pv = rg.province || (p.level === '国家级' ? '全国' : '四川省');
+                    m.querySelector('.policy-province').value = pv;
+                    fillPolicyCities(pv, rg.city || '');
+                    fillPolicyDistricts(rg.city || '', rg.district || '');
                     m.querySelector('.policy-date').value = p.effective || '';
                     m.querySelector('.policy-validtype').value = p.validType || (p.expire ? 'fixed' : 'long');
                     m.querySelector('.policy-expire').value = p.expire || '';
@@ -1482,8 +1573,13 @@
                 m.dataset.editingId = policyId;
             } else {
                 // 新建政策
+                m.querySelector('.policy-province').value = '全国';
+                fillPolicyCities('', '');
+                fillPolicyDistricts('', '');
                 m.querySelector('.policy-date').value = '';
+                m.querySelector('.policy-projtype').value = '';
                 m.querySelector('.policy-declname').value = '';
+                m.querySelector('.policy-decl-project').value = '';
                 m.querySelector('.policy-validtype').value = 'unknown';
                 m.querySelector('.policy-expire').value = '';
                 m.querySelector('.policy-validyears').value = '';
@@ -1553,7 +1649,9 @@
             mode = (mode === 'draft') ? 'draft' : 'published';
             var m = document.getElementById('editModal');
             var name = m.querySelector('.policy-name').value || '未命名政策';
+            var projType = m.querySelector('.policy-projtype').value || '';
             var declName = (m.querySelector('.policy-declname').value || '').trim();
+            var declProjectId = m.querySelector('.policy-decl-project').value || '';
             var dept = m.querySelector('.policy-dept').value || '';
             var level = m.querySelector('.policy-level').value || '国家级';
             var industry = getIndustries();
@@ -1586,7 +1684,9 @@
                     if (mode === 'draft' && policyStatus(p) === 'published' &&
                         !confirm('该政策当前已发布，保存草稿将同时下架，确认继续？')) return;
                     p.name = name;
+                    p.projType = projType;
                     p.declName = declName;
+                    p.declProjectId = declProjectId;
                     p.dept = dept;
                     p.level = level;
                     p.industry = industry;
@@ -1606,7 +1706,7 @@
                 // 新建政策：按所选操作存为草稿或直接上架
                 var newId = 'POLICY_' + Date.now();
                 POLICY_LIBRARY.push({
-                    id: newId, name: name, declName: declName, dept: dept, level: level, industry: industry, region: region,
+                    id: newId, name: name, projType: projType, declName: declName, declProjectId: declProjectId, dept: dept, level: level, industry: industry, region: region,
                     infoType: infoType, status: mode, sourceType: 'manual',
                     effective: dateStr, validType: validType, validYears: validYears, expire: expireStr,
                     content: readPolicyContent(m),
@@ -1918,10 +2018,10 @@
                 id: 'F01', title: '关于开展2026年度省级专精特新中小企业申报的通知', docNo: '浙经信企业〔2026〕118号',
                 source: '省科技厅（爬虫）', url: 'kjt.zj.gov.cn/art/2026/10/11/art_1229.html',
                 crawledAt: '2026-10-11 09:15', status: 'parsed', fileKind: 'PDF · 红头文件（含3个附件）',
-                sim: { kind: 'revised', rate: 91, match: '省级专精特新中小企业认定（2025版）', matchId: 'ZJ-ZJTX-2025', reason: '名称高度相似且发文单位一致，发布日期不早于库内版本' },
+                sim: { kind: 'revised', rate: 91, match: '省级专精特新中小企业认定（2025版）', matchId: 'ZJ-ZJTX-2025', reason: '名称高度相似且主管部门一致，发布日期不早于库内版本' },
                 fields: [
                     ['政策名称', '2026年度省级专精特新中小企业申报'], ['文号', '浙经信企业〔2026〕118号'],
-                    ['发文部门', '浙江省经济和信息化厅'], ['政策层级', '省级'],
+                    ['主管部门', '浙江省经济和信息化厅'], ['政策级别', '省级'],
                     ['适用区域', '浙江省（全省）'], ['适用行业', '制造业 / 信息技术 / 新材料'],
                     ['扶持方式', '荣誉资质 + 最高 100 万元奖励（各市配套）'], ['申报条件', '成立满 2 年 · 研发占比 ≥ 3% · 主营收入增速 ≥ 5%'],
                     ['申报批次', '2026-10-20 至 2026-11-30'], ['有效期', '2026-10-11 至 2029-10-10'],
@@ -1935,7 +2035,7 @@
                 sim: { kind: 'new', rate: 0, match: '', matchId: '' },
                 fields: [
                     ['政策名称', '杭州市高新技术企业培育库入库'], ['文号', '杭科高〔2026〕45号'],
-                    ['发文部门', '杭州市科学技术局'], ['政策层级', '市级'],
+                    ['主管部门', '杭州市科学技术局'], ['政策级别', '市级'],
                     ['适用区域', '杭州市'], ['适用行业', '全行业（高新领域）'],
                     ['扶持方式', '培育补助 20 万元 + 后续认定奖励'], ['申报条件', '未认定高企 · 知识产权 ≥ 1 项 · 研发占比 ≥ 3%'],
                     ['申报批次', '2026-10-15 至 2026-11-15'], ['有效期', '2026-10-11 至 2027-10-10'],
@@ -2209,9 +2309,9 @@
                         var out = [];
                         if (o.name) out.push(['政策名称', o.name]);
                         if (o.docNo) out.push(['文号', o.docNo]);
-                        if (o.dept) out.push(['发文部门', o.dept]);
+                        if (o.dept) out.push(['主管部门', o.dept]);
                         if (o.date) out.push(['发布日期', o.date]);
-                        if (arg.level) out.push(['政策层级', arg.level]);
+                        if (arg.level) out.push(['政策级别', arg.level]);
                         if (arg.province) out.push(['适用区域', arg.province]);
                         if (arg.industry) out.push(['适用行业', arg.industry]);
                         out.push(['上传者', arg.uploaderName || '—']);
@@ -2254,12 +2354,12 @@
             } else if (f.sim.kind === 'dup') {
                 body += '<div class="px-4 py-3 bg-orange-50 border border-orange-100 rounded-xl text-xs text-orange-700">' +
                     '<p class="flex items-center gap-1.5 mb-1"><i class="fa fa-exclamation-triangle"></i><b>判定为重复政策</b>（相似度 ' + f.sim.rate + '%）</p>' +
-                    '<p class="mb-1"><b>命中依据：</b>' + (f.sim.reason || '文号 / 原文链接 / 名称与发文单位比对命中') + '</p>' +
+                    '<p class="mb-1"><b>命中依据：</b>' + (f.sim.reason || '文号 / 原文链接 / 名称与主管部门比对命中') + '</p>' +
                     '<p>与已发布政策「' + f.sim.match + '」高度相似，为转发页 / 重复发文，建议' + (kind === 'contrib' ? '驳回并指引上传者查看已有政策' : '忽略或合并到原政策（合并后更新其原文链接）') + '</p></div>';
             } else {
                 body += '<div class="px-4 py-3 bg-purple-50 border border-purple-100 rounded-xl text-xs text-purple-700">' +
                     '<p class="flex items-center gap-1.5 mb-1"><i class="fa fa-code-fork"></i><b>判定为修订版</b>（相似度 ' + f.sim.rate + '%）</p>' +
-                    '<p class="mb-1"><b>命中依据：</b>' + (f.sim.reason || '名称高度相似，且发文单位一致或发布日期不早于库内版本') + '</p>' +
+                    '<p class="mb-1"><b>命中依据：</b>' + (f.sim.reason || '名称高度相似，且主管部门一致或发布日期不早于库内版本') + '</p>' +
                     '<p>已自动关联历史版本「' + f.sim.match + '」，入库后将替换为新版本并保留历史版本归档，引用该政策的客户匹配记录不受影响</p></div>';
             }
             document.getElementById('parseBody').innerHTML = body;
@@ -2302,12 +2402,12 @@
             var batchStr = String(m['申报批次'] || '');
             var bparts = batchStr.split(/\s*至\s*/);
             var regionText = String(m['适用区域'] || '').replace(/（.*?）/g, '').trim();
-            var lv = m['政策层级'] || '省级';
+            var lv = m['政策级别'] || m['政策层级'] || '省级';
             return {
                 id: 'POLICY_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name: m['政策名称'] || f.title,
                 docNo: m['文号'] || (f.docNo && f.docNo !== '—' ? f.docNo : ''),
-                dept: m['发文部门'] || '',
+                dept: m['主管部门'] || m['发文部门'] || '',
                 level: lv,
                 industry: m['适用行业'] || (lv === '国家级' ? '全行业' : '通用'),
                 region: { province: regionText || (lv === '国家级' ? '全国' : '四川省'), city: '', district: '' },
@@ -2404,7 +2504,7 @@
             document.getElementById('contribBadge').style.display = pending > 0 ? 'inline' : 'none';
         }
 
-        // ===== 用户贡献解析查重（分层规则：文号 → 原文链接 → 名称+发文单位 → 名称相似 → 正文相似） =====
+        // ===== 用户贡献解析查重（分层规则：文号 → 原文链接 → 名称+主管部门 → 名称相似 → 正文相似） =====
         function _normPolicyName(s) {
             return String(s || '')
                 .replace(/20\d{2}\s*年?/g, '')
@@ -2472,31 +2572,31 @@
                 var sameDept = !!(dept && pdept && (dept === pdept || dept.indexOf(pdept) > -1 || pdept.indexOf(dept) > -1));
                 var nameSim = _diceSim(cn, pln);
                 var kind = '', rate = 0, reason = '';
-                // 1) 文号一致：仍需名称/发文单位佐证，避免换版或地方编号撞码被误判
+                // 1) 文号一致：仍需名称/主管部门佐证，避免换版或地方编号撞码被误判
                 if (sameDoc) {
                     if (sameName || sameDept || nameSim >= 60) {
-                        kind = 'dup'; rate = 100; reason = '文号一致（' + (ocr.docNo || '') + '）且名称/发文单位可佐证';
+                        kind = 'dup'; rate = 100; reason = '文号一致（' + (ocr.docNo || '') + '）且名称/主管部门可佐证';
                     } else {
-                        kind = 'conflict'; rate = 85; reason = '文号一致（' + (ocr.docNo || '') + '）但名称与发文单位均不一致，可能为换版或编号撞码';
+                        kind = 'conflict'; rate = 85; reason = '文号一致（' + (ocr.docNo || '') + '）但名称与主管部门均不一致，可能为换版或编号撞码';
                     }
                 // 2) 原文链接一致：转载页 / 同一来源页
                 } else if (sameLink) {
                     kind = 'dup'; rate = 98; reason = '原文链接一致';
-                // 3) 名称一致 + 发文单位一致
+                // 3) 名称一致 + 主管部门一致
                 } else if (sameName && sameDept) {
-                    kind = 'dup'; rate = 97; reason = '名称与发文单位一致';
+                    kind = 'dup'; rate = 97; reason = '名称与主管部门一致';
                 // 4) 名称一致
                 } else if (sameName) {
                     kind = 'dup'; rate = 93; reason = '政策名称一致';
                 } else {
-                    // 5) 名称高相似（实际相似度 ≥60%）：发文单位一致或发布日期更晚 → 修订版，否则按疑似重复
+                    // 5) 名称高相似（实际相似度 ≥60%）：主管部门一致或发布日期更晚 → 修订版，否则按疑似重复
                     if (nameSim >= 60) {
                         rate = nameSim;
                         var pdate = String(p.effective || '').slice(0, 10);
                         var cdate = String(ocr.date || '').slice(0, 10);
                         if (sameDept || (cdate && pdate && cdate >= pdate)) {
                             kind = 'revised';
-                            reason = '名称相似度 ' + nameSim + '%' + (sameDept ? '且发文单位一致' : '且发布日期不早于库内版本');
+                            reason = '名称相似度 ' + nameSim + '%' + (sameDept ? '且主管部门一致' : '且发布日期不早于库内版本');
                         } else {
                             kind = 'dup';
                             reason = '名称相似度 ' + nameSim + '%';
@@ -2669,13 +2769,13 @@
                         '<div class="grid grid-cols-2 gap-3">' +
                             '<div><label class="text-xs font-bold text-slate-600 mb-1">发文文号</label>' +
                                 '<input id="rv_docNo" value="' + (ocr.docNo || '') + '" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm"></div>' +
-                            '<div><label class="text-xs font-bold text-slate-600 mb-1">发文部门</label>' +
+                            '<div><label class="text-xs font-bold text-slate-600 mb-1">主管部门</label>' +
                                 '<input id="rv_dept" value="' + (ocr.dept || '') + '" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm"></div>' +
                         '</div>' +
                         '<div class="grid grid-cols-2 gap-3">' +
                             '<div><label class="text-xs font-bold text-slate-600 mb-1">生效日期</label>' +
                                 '<input id="rv_date" type="date" value="' + (ocr.date || '') + '" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm"></div>' +
-                            '<div><label class="text-xs font-bold text-slate-600 mb-1">政策层级 <span class="font-normal text-slate-400">（仅用于确定政策归属地区，不影响积分）</span></label>' +
+                            '<div><label class="text-xs font-bold text-slate-600 mb-1">政策级别 <span class="font-normal text-slate-400">（仅用于确定政策归属地区，不影响积分）</span></label>' +
                                 '<select id="rv_level" onchange="updateReviewPoints()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">' +
                                     '<option' + (c.level==='国家级'?' selected':'') + ' value="国家级">国家级</option>' +
                                     '<option' + (c.level==='省级'?' selected':'') + ' value="省级">省级</option>' +
@@ -2687,7 +2787,7 @@
                         (function() {
                             var infer = inferLevelFromOcr(ocr);
                             if (infer && c.level && infer !== c.level) {
-                                return '<div class="mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"><i class="fa fa-exclamation-triangle mr-1"></i>用户提交时选择「' + c.level + '」，但按发文单位与文号自动预判为「' + infer + '」，请核实后修正层级（仅影响政策归属地区，积分不随层级变化）</div>';
+                                return '<div class="mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"><i class="fa fa-exclamation-triangle mr-1"></i>用户提交时选择「' + c.level + '」，但按主管部门与文号自动预判为「' + infer + '」，请核实后修正层级（仅影响政策归属地区，积分不随层级变化）</div>';
                             }
                             return '';
                         })() +
@@ -2701,7 +2801,7 @@
                 (function() {
                     var sim = checkContribDup(c);
                     if (!sim) return '<div class="p-3 bg-emerald-50 border border-emerald-100 rounded-lg text-[11px] text-emerald-700"><i class="fa fa-check-circle mr-1"></i>查重完成：未发现与政策库重复，可作为新政策入库</div>';
-                    if (sim.kind === 'conflict') return '<div class="p-3 bg-amber-50 border border-amber-100 rounded-lg text-[11px] text-amber-700"><p class="font-bold mb-1"><i class="fa fa-question-circle mr-1"></i>查重：文号冲突 · 需人工核实（相似度 ' + sim.rate + '%）</p><p class="mb-1"><b>命中依据：</b>' + sim.reason + '</p><p>与库内「' + sim.matchName + '」文号相同但名称/发文单位差异较大。请核对是否为本政策的换版重发，或仅地方文号撞码；核实前不要直接通过。</p></div>';
+                    if (sim.kind === 'conflict') return '<div class="p-3 bg-amber-50 border border-amber-100 rounded-lg text-[11px] text-amber-700"><p class="font-bold mb-1"><i class="fa fa-question-circle mr-1"></i>查重：文号冲突 · 需人工核实（相似度 ' + sim.rate + '%）</p><p class="mb-1"><b>命中依据：</b>' + sim.reason + '</p><p>与库内「' + sim.matchName + '」文号相同但名称/主管部门差异较大。请核对是否为本政策的换版重发，或仅地方文号撞码；核实前不要直接通过。</p></div>';
                     if (sim.kind === 'dup') return '<div class="p-3 bg-orange-50 border border-orange-100 rounded-lg text-[11px] text-orange-700"><p class="font-bold mb-1"><i class="fa fa-exclamation-triangle mr-1"></i>查重：判定重复（相似度 ' + sim.rate + '%）</p><p class="mb-1"><b>命中依据：</b>' + sim.reason + '</p><p>与库内已发布政策「' + sim.matchName + '」高度相似，多为转发页或重复提交。建议驳回；若为更新版本，请通过「政策库管理」的更新流程处理。</p></div>';
                     return '<div class="p-3 bg-purple-50 border border-purple-100 rounded-lg text-[11px] text-purple-700"><p class="font-bold mb-1"><i class="fa fa-code-fork mr-1"></i>查重：判定修订版（相似度 ' + sim.rate + '%）</p><p class="mb-1"><b>命中依据：</b>' + sim.reason + '</p><p>与库内「' + sim.matchName + '」内容相近且含新信息，通过后将作为新版本关联归档。</p></div>';
                 })() +
@@ -2791,8 +2891,8 @@
 
             // 解析字段
             var fields = [
-                ['政策名称', ocr.name], ['发文文号', ocr.docNo], ['发文部门', ocr.dept], ['发布日期', ocr.date],
-                ['政策层级', c.level], ['适用区域', c.province], ['适用行业', c.industry]
+                ['政策名称', ocr.name], ['发文文号', ocr.docNo], ['主管部门', ocr.dept], ['发布日期', ocr.date],
+                ['政策级别', c.level], ['适用区域', c.province], ['适用行业', c.industry]
             ].filter(function(f){ return f[1]; });
             body += '<div>' +
                 '<div class="text-xs font-bold text-slate-500 mb-2"><i class="fa fa-list-alt text-cyan-600 mr-1"></i>解析字段</div>' +
@@ -2838,7 +2938,7 @@
         }
 
         var REVIEW_POINTS = { '国家级': 30, '省级': 30, '市级': 30, '区县级': 30, '通知公告': 30 };
-        // 与 C 端 contribInferLevel 同规则：按发文单位/文号预判层级
+        // 与 C 端 contribInferLevel 同规则：按主管部门/文号预判层级
         function inferLevelFromOcr(ocr) {
             var s = ((ocr && ocr.dept) || '') + ((ocr && ocr.docNo) || '');
             if (/科技部|财政部|工信部|发改委|税务总局|国家/.test(s)) return '国家级';
@@ -2855,7 +2955,7 @@
             var lv = sel.value;
             var pts = REVIEW_POINTS[lv] || 30;
             var diff = c.level && c.level !== lv;
-            line.innerHTML = '审核通过后，将给 <b class="text-amber-600">' + c.uploaderName + '</b> 发放 <b class="text-emerald-600">' + pts + '</b> 策能值（不区分政策层级，统一 30 策能值' + (diff ? '；层级由提交时「' + c.level + '」修正为「' + lv + '」，仅影响政策归属地区' : '') + '）';
+            line.innerHTML = '审核通过后，将给 <b class="text-amber-600">' + c.uploaderName + '</b> 发放 <b class="text-emerald-600">' + pts + '</b> 策能值（不区分政策级别，统一 30 策能值' + (diff ? '；层级由提交时「' + c.level + '」修正为「' + lv + '」，仅影响政策归属地区' : '') + '）';
         }
 
         // 贡献审核通过 → 在正式政策库生成「草稿」，字段待运营补充后再上架（不直接对外展示）
@@ -2985,6 +3085,8 @@
             }
             // 填充省份级联筛选选项（由政策库数据自动去重生成）
             fillProvinceFilter();
+            // 填充政策编辑弹窗的省份选项（全量省级行政区）
+            initPolicyProvinceOptions();
             // 渲染自动采集徽章（容器隐藏也渲染，保证页签计数准确）
             renderCrawler();
             // 首次访问默认选中「正式政策库」页签
