@@ -188,9 +188,12 @@
                 <button onclick="switchTab('list')" id="tab-btn-list" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white">
                     <i class="fa fa-list mr-1"></i>政策匹配清单
                 </button>
-                <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-500 hover:bg-slate-50">
-                    <i class="fa fa-calendar mr-1"></i>申报日历
-                </button>
+                <div class="relative inline-block">
+                    <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-500 hover:bg-slate-50">
+                        <i class="fa fa-calendar mr-1"></i>申报日历
+                    </button>
+                    <button type="button" onclick="showCalendarRules()" title="申报日历规则说明（含参考与替换规则）" class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-5 h-5 rounded-full bg-white border border-blue-200 text-blue-600 text-[10px] font-black flex items-center justify-center hover:bg-blue-50 shadow-sm transition-all z-20">?</button>
+                </div>
             </div>
             <div class="flex items-center space-x-4 text-xs">
                 <div class="flex items-center space-x-1">
@@ -232,7 +235,6 @@
                         <select id="calProvince" onchange="calPickProvince(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100 min-w-[85px]"></select>
                         <select id="calCity" onchange="calPickCity(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100 min-w-[85px]"></select>
                         <select id="calDistrict" onchange="calPickDistrict(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100 min-w-[85px]"></select>
-                        <button type="button" onclick="showCalendarRules()" title="申报日历规则说明（含参考与替换规则）" class="ml-1 w-6 h-6 rounded-full bg-white border border-blue-200 text-blue-600 text-[11px] font-black flex items-center justify-center hover:bg-blue-50 transition-all flex-shrink-0">?</button>
                     </div>
                 </div>
                 <!-- 日历表头（周一起） -->
@@ -2645,7 +2647,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
                 <div>
                     <h3 class="text-base font-black text-slate-800 flex items-center"><i class="fa fa-calendar-check-o text-blue-600 mr-2"></i>申报日历规则说明</h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5">说明真实数据、参考数据与替换规则，便于开发核对逻辑</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">说明真实数据、参考数据与替换规则</p>
                 </div>
                 <button onclick="closeCalendarRules()" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all"><i class="fa fa-times"></i></button>
             </div>
@@ -2685,17 +2687,6 @@
                         <li>新政策批次入库后，<b>对应项目</b>立即改为展示真实数据，其参考条目、琥珀样式与「参考」标签自动消失，无需人工清理。</li>
                         <li>同一月份中，未发布的项目仍保留参考展示，已发布的项目不再显示上一年同期，两者互不影响。</li>
                         <li>参考数据为运行时实时计算，不写入政策库，不参与政策匹配与申报结论。</li>
-                    </ul>
-                </section>
-                <section class="bg-slate-50 rounded-xl px-4 py-3">
-                    <h4 class="text-xs font-black text-slate-800 mb-1.5"><i class="fa fa-code text-slate-400 mr-1"></i>代码位置（开发查看）</h4>
-                    <ul class="space-y-0.5 text-[10px] text-slate-500">
-                        <li><code>_calMonthReal(year, month)</code>：按月收集真实批次并按日聚合（计数 + 当日明细 + 已发布项目 id）</li>
-                        <li><code>_calResolveMonth(year, month)</code>：真实优先；未发布项目回溯最多 3 年同月参考，并按项目合并</li>
-                        <li><code>_calShiftToYear(src, fromYear, toYear, month, skipIds)</code>：参考日期平移，跳过当年已发布项目</li>
-                        <li><code>_calMergeMonths(real, ref)</code>：真实与参考按项目合并，标记仅含参考的日期</li>
-                        <li><code>_calItemsOnDate(dateStr)</code>：取某日明细（真实在前、参考在后，含参考标记）</li>
-                        <li><code>renderCalendar()</code> / <code>_calRenderDayList()</code>：日历样式、参考提示与列表「参考」标签</li>
                     </ul>
                 </section>
             </div>
