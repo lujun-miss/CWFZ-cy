@@ -1533,10 +1533,24 @@
         box.innerHTML = html;
     }
 
+    // 查找该类型下是否已有对应项目（政策已归入 或 项目名一致）
+    function _findExistingProject(label, pols) {
+        for (var i = 0; i < (pols || []).length; i++) {
+            var dp = pols[i].declProjectId;
+            if (!dp) continue;
+            var pj = PROJECTS.find(function(x) { return x.id === dp; });
+            if (pj) return pj;
+        }
+        var key = _declNameKey(label);
+        if (!key) return null;
+        return PROJECTS.find(function(x) { return _declNameKey(x.name) === key; }) || null;
+    }
+
     // 类型行（可展开查看政策）
     function _addProjTypeRowHtml(tag, pols, idx) {
         var selected = ADD_PROJ.typeKey === tag.key && ADD_PROJ.mode === 'policy';
         var regions = _addProjRegionSummary(pols);
+        var existP = _findExistingProject(tag.label, pols);
         var search = [tag.label, tag.key].concat(tag.kws || []).concat(pols.map(function(p) { return p.name + ' ' + (p.declName || ''); })).join(' ');
         var r = '';
         r += '<div class="addproj-type-row" data-search="' + _addProjEsc(search) + '">';
@@ -1545,8 +1559,11 @@
             + '" onclick="addProjPickType(\'' + _addProjEsc(tag.key) + '\')">';
         r += '<i class="fa ' + tag.icon + ' w-5 text-center text-sm" style="color:' + _typeColorHex(tag.color) + '"></i>';
         r += '<div class="flex-1 min-w-0">';
-        r += '<div class="text-xs font-bold text-slate-700 truncate">' + _addProjEsc(tag.label) + '</div>';
-        r += '<div class="text-[9.5px] text-slate-400 truncate">' + pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '') + '</div>';
+        r += '<div class="text-xs font-bold text-slate-700 truncate flex items-center gap-1.5">' + _addProjEsc(tag.label)
+            + (existP ? '<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold shrink-0">已存在</span>' : '')
+            + '</div>';
+        r += '<div class="text-[9.5px] text-slate-400 truncate">' + pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '')
+            + (existP ? ' · <span class="text-emerald-500">点击合并：同材料不覆盖，新材料追加</span>' : '') + '</div>';
         r += '</div>';
         r += '<button type="button" onclick="event.stopPropagation(); addProjToggleExpand(' + idx + ')" class="w-6 h-6 rounded-lg hover:bg-white text-slate-400 flex items-center justify-center shrink-0"><i class="fa fa-chevron-down text-[9px] transition-transform" id="addProjChev' + idx + '"></i></button>';
         r += '</div>';
@@ -1560,6 +1577,7 @@
     function _addProjOtherRowHtml(g, idx) {
         var selected = ADD_PROJ.groupKey === g.key && ADD_PROJ.mode === 'policy';
         var regions = _addProjRegionSummary(g.pols);
+        var existP = _findExistingProject(g.label, g.pols);
         var search = [g.label].concat(g.pols.map(function(p) { return p.name + ' ' + (p.declName || ''); })).join(' ');
         var r = '';
         r += '<div class="addproj-type-row" data-search="' + _addProjEsc(search) + '">';
@@ -1568,8 +1586,11 @@
             + '" onclick="addProjPickOther(\'' + _addProjEsc(g.key) + '\')">';
         r += '<i class="fa fa-folder-o w-5 text-center text-sm text-slate-400"></i>';
         r += '<div class="flex-1 min-w-0">';
-        r += '<div class="text-xs font-bold text-slate-700 truncate">' + _addProjEsc(g.label) + '</div>';
-        r += '<div class="text-[9.5px] text-slate-400 truncate">' + g.pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '') + '</div>';
+        r += '<div class="text-xs font-bold text-slate-700 truncate flex items-center gap-1.5">' + _addProjEsc(g.label)
+            + (existP ? '<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold shrink-0">已存在</span>' : '')
+            + '</div>';
+        r += '<div class="text-[9.5px] text-slate-400 truncate">' + g.pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '')
+            + (existP ? ' · <span class="text-emerald-500">点击合并：同材料不覆盖，新材料追加</span>' : '') + '</div>';
         r += '</div>';
         r += '<button type="button" onclick="event.stopPropagation(); addProjToggleExpand(' + idx + ')" class="w-6 h-6 rounded-lg hover:bg-white text-slate-400 flex items-center justify-center shrink-0"><i class="fa fa-chevron-down text-[9px] transition-transform" id="addProjChev' + idx + '"></i></button>';
         r += '</div>';
@@ -1669,6 +1690,9 @@
         ADD_PROJ.groupKey = key;
         ADD_PROJ.policies = g.pols.slice();
         ADD_PROJ.selectedIds = g.pols.map(function(p) { return p.id; });
+        var existG = _findExistingProject(g.label, g.pols);
+        ADD_PROJ.existId = existG ? existG.id : null;
+        ADD_PROJ.existName = existG ? existG.name : null;
         addProjRender();
     }
 
@@ -1697,6 +1721,9 @@
         ADD_PROJ.groupKey = null;
         ADD_PROJ.policies = matched.slice();
         ADD_PROJ.selectedIds = matched.map(function(p) { return p.id; });
+        var existT = _findExistingProject(tag.label, matched);
+        ADD_PROJ.existId = existT ? existT.id : null;
+        ADD_PROJ.existName = existT ? existT.name : null;
         addProjRender();
     }
     function addProjPickMatter(key) {
@@ -1718,6 +1745,8 @@
         ADD_PROJ.groupKey = null;
         ADD_PROJ.policies = [];
         ADD_PROJ.selectedIds = [];
+        ADD_PROJ.existId = null;
+        ADD_PROJ.existName = null;
         addProjRender();
     }
 
@@ -1747,6 +1776,13 @@
         html += '<span class="text-[10px] text-slate-400">· 基于勾选政策，自动合并申报条件 → 生成通用材料清单 + 地区差异</span>';
         html += '</label>';
         html += '</div>';
+
+        // ===== 已存在项目提示 =====
+        if (ADD_PROJ.existId) {
+            html += '<div class="px-3 py-2 mb-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-700 leading-relaxed">';
+            html += '<i class="fa fa-info-circle mr-1"></i>该项目已存在（<b>' + _addProjEsc(ADD_PROJ.existName || '') + '</b>）：<b>相同的材料不做覆盖</b>，新政策带来的材料会自动追加；地方政策材料写入对应的地区补充材料。';
+            html += '</div>';
+        }
 
         // ===== 政策列表（仅政策模式显示）=====
         if (ADD_PROJ.mode !== 'manual') {
@@ -1904,6 +1940,54 @@
             regions = _policyRegions(pols);
             region = _primaryRegion(regions);
         }
+
+        // 1.5 项目已存在（政策已归入的项目 / 同名项目）→ 合并政策，不重复创建
+        if (ADD_PROJ.mode !== 'manual') {
+            var existProj = null;
+            var declPid = '';
+            for (var pi = 0; pi < pols.length && !declPid; pi++) {
+                if (pols[pi].declProjectId) declPid = pols[pi].declProjectId;
+            }
+            if (declPid) existProj = PROJECTS.find(function(x) { return x.id === declPid; }) || null;
+            if (!existProj) {
+                var nk = _declNameKey(projectName);
+                existProj = PROJECTS.find(function(x) { return _declNameKey(x.name) === nk; }) || null;
+            }
+            if (existProj) {
+                // 政策关联取并集
+                var idsMerge = (existProj.policyIds || []).slice();
+                pols.forEach(function(p) { if (idsMerge.indexOf(p.id) === -1) idsMerge.push(p.id); });
+                existProj.policyIds = idsMerge;
+                // 地区覆盖取并集
+                var regsMerge = existProj.regions || [];
+                regions.forEach(function(r) {
+                    if (!regsMerge.some(function(x) { return x.province === r.province && x.city === r.city && x.district === r.district; })) {
+                        regsMerge.push(r);
+                    }
+                });
+                existProj.regions = regsMerge;
+                if (!existProj.region) existProj.region = _primaryRegion(regsMerge);
+                try { DataBridge.saveDeclarationProjects(PROJECTS); } catch (e) {}
+                // 把选中政策回写为归入该项目
+                try {
+                    var libM = DataBridge.loadPolicyLibrary() || [];
+                    libM.forEach(function(pp) {
+                        if (pols.some(function(sp) { return sp.id === pp.id; }) && pp.declProjectId !== existProj.id) {
+                            pp.declProjectId = existProj.id;
+                        }
+                    });
+                    DataBridge.savePolicyLibrary(libM);
+                } catch (e) {}
+                var tId = existProj.id, tName = existProj.name, aiOn = ADD_PROJ.aiGen;
+                if (aiOn) { addProjInlineAiGen(tId, pols); return; }
+                closeAddProjModal();
+                CURRENT_ID = tId;
+                renderList();
+                renderEditor();
+                showToast('该项目已存在，已将 ' + pols.length + ' 份政策合并到「' + tName + '」', 'success');
+                return;
+            }
+        }
         // 2. 创建项目对象
         var id = AUTO_PROJECT_PREFIX + (ADD_PROJ.mode === 'manual' ? ('manual_' + Date.now().toString(36)) : (first ? first.id : Date.now().toString(36)));
         // 如果政策库已指向了另一个项目，先复用那个 id
@@ -2025,6 +2109,13 @@
         var items = [];
         draft.forEach(function(g){ (g.items || []).forEach(function(it){ items.push(it); }); });
         var total = items.length;
+        var splitInfo = _splitDraftByRegion(draft);
+        var regionKeyCnt = Object.keys(splitInfo.regions).length;
+        var regionLine = regionKeyCnt
+            ? '<div class="mt-0.5 text-amber-600">地方政策材料：' + Object.keys(splitInfo.regions).map(function(k){
+                return _addProjEsc(splitInfo.regions[k].label) + '（' + splitInfo.regions[k].items.length + ' 项）';
+            }).join('，') + ' —— 应用后写入「地区补充材料」</div>'
+            : '';
         var polLine = pols.length
             ? (pols.length === 1 ? '依据《' + pols[0].name + '》生成' : '依据 ' + pols.length + ' 份政策叠加生成：' + pols.map(function(p){ return '《' + p.name + '》'; }).join('、'))
             : '未挂接政策（按项目类型通用模板生成）';
@@ -2032,12 +2123,15 @@
             '<div class="mb-3 px-3 py-2 bg-gradient-to-r from-indigo-50 to-purple-50 border border-purple-100 rounded-xl text-[11px] text-slate-600 leading-relaxed">'
                 + '<i class="fa fa-check-circle text-emerald-500 mr-1"></i><b>材料包草稿已生成</b>（' + total + ' 项材料 · ' + draft.length + ' 个分组）'
                 + '<div class="mt-1 text-slate-500">' + polLine + '</div>'
+                + regionLine
             + '</div>'
             + '<div class="border border-slate-200 rounded-xl overflow-hidden">'
                 + '<div class="px-3 py-2 bg-blue-50 text-blue-600 border-b border-blue-100 text-xs font-bold flex items-center justify-between"><span><i class="fa fa-list-ul mr-1.5"></i>识别到的申报材料</span><span>' + total + ' 项</span></div>'
                 + '<div class="px-3 py-2 space-y-1 max-h-[320px] overflow-y-auto scroll-thin">'
                 + items.map(function(m){
+                    var rr = _regionsOfItem(m);
                     return '<div class="flex items-center gap-2 text-[11px] py-0.5"><i class="fa fa-file-o text-slate-400 w-3"></i><span class="text-slate-700 font-medium flex-1 truncate" title="' + _addProjEsc(m.name) + '">' + _addProjEsc(m.name) + '</span>'
+                        + (rr ? '<span class="text-[9px] px-1 py-0.5 bg-amber-50 text-amber-600 rounded shrink-0">' + _addProjEsc(_regionLabelOf(rr)) + '</span>' : '')
                         + (m.required ? '<span class="text-[9px] px-1 py-0.5 bg-red-50 text-red-500 rounded font-bold shrink-0">必填</span>' : '<span class="text-[9px] px-1 py-0.5 bg-slate-100 text-slate-400 rounded shrink-0">选填</span>')
                     + '</div>';
                 }).join('')
@@ -2060,8 +2154,10 @@
         var g = ADD_PROJ._aiGen || {};
         var p = PROJECTS.find(function(x){ return x.id === g.projId; });
         if (!p) { closeAddProjModal(); return; }
+        // 按地区拆分：国家级材料进通用材料，地方材料进对应地区的补充材料
+        var split = _splitDraftByRegion(draft);
         p.groups = p.groups || [];
-        draft.forEach(function(grp) {
+        split.base.forEach(function(grp) {
             var exists = p.groups.find(function(eg){ return eg.title === grp.title; });
             if (!exists) {
                 p.groups.push(grp);
@@ -2072,15 +2168,18 @@
                 });
             }
         });
+        var regionAdded = _applyRegionAdds(p, split.regions);
         try { DataBridge.saveDeclarationProjects(PROJECTS); } catch(e){}
         var name = p.name, cnt = p.groups.length, pid = p.id;
+        var regionCnt = Object.keys(split.regions).length;
         closeAddProjModal();
         CURRENT_ID = pid;
         CURRENT_TAB = 'material';
-        materialSubTab = 'basic';
+        materialSubTab = regionCnt ? 'region' : 'basic';
         renderList();
         renderEditor();
-        showToast('✅ 材料包已应用到「' + name + '」：共 ' + cnt + ' 个材料组', 'success');
+        showToast('✅ 材料包已应用到「' + name + '」：' + cnt + ' 个通用材料组'
+            + (regionCnt ? '，另有 ' + regionCnt + ' 个地区新增 ' + regionAdded + ' 项补充材料' : ''), 'success');
     }
 
     // ===== 已有项目 AI 重生成（点列表里的小按钮）=====
@@ -2240,7 +2339,12 @@
             html += '<div class="mb-3 border border-emerald-200 rounded-xl overflow-hidden">'
                 + '<div class="px-3 py-1.5 bg-emerald-50 text-emerald-600 text-[11px] font-bold border-b border-emerald-100"><i class="fa fa-plus-circle mr-1"></i>将新增的材料（' + added.length + ' 项，自动补充，不覆盖已有）</div>'
                 + '<div class="px-3 py-2 space-y-0.5 max-h-40 overflow-y-auto scroll-thin">'
-                + added.map(function(it) { return '<div class="flex items-center gap-2 text-[11px]"><i class="fa fa-file-o text-emerald-400 w-3"></i><span class="text-slate-700 flex-1 truncate">' + _addProjEsc(it.name) + '</span>' + (it.required ? '<span class="text-[9px] px-1 bg-red-50 text-red-500 rounded font-bold shrink-0">必填</span>' : '<span class="text-[9px] px-1 bg-slate-100 text-slate-400 rounded shrink-0">选填</span>') + '</div>'; }).join('')
+                + added.map(function(it) {
+                    var rr = _regionsOfItem(it);
+                    return '<div class="flex items-center gap-2 text-[11px]"><i class="fa fa-file-o text-emerald-400 w-3"></i><span class="text-slate-700 flex-1 truncate">' + _addProjEsc(it.name) + '</span>'
+                        + (rr ? '<span class="text-[9px] px-1 bg-amber-50 text-amber-600 rounded shrink-0">' + _addProjEsc(_regionLabelOf(rr)) + '</span>' : '')
+                        + (it.required ? '<span class="text-[9px] px-1 bg-red-50 text-red-500 rounded font-bold shrink-0">必填</span>' : '<span class="text-[9px] px-1 bg-slate-100 text-slate-400 rounded shrink-0">选填</span>') + '</div>';
+                }).join('')
                 + '</div></div>';
         }
         if (notCovered.length) {
@@ -2284,9 +2388,10 @@
         var before = 0;
         (p.groups || []).forEach(function(g) { before += (g.items || []).length; });
 
-        // 1) 增量补充：新分组/新材料项追加，已有内容不覆盖
+        // 1) 按地区拆分：国家级 → 通用材料；地方 → 地区补充材料；增量补充不覆盖
+        var split = _splitDraftByRegion(draft);
         p.groups = p.groups || [];
-        draft.forEach(function(grp) {
+        split.base.forEach(function(grp) {
             var exists = p.groups.find(function(eg) { return eg.title === grp.title; });
             if (!exists) {
                 p.groups.push(grp);
@@ -2297,8 +2402,9 @@
                 });
             }
         });
+        var regionAdded = _applyRegionAdds(p, split.regions);
 
-        // 2) 删除用户勾选确认删除的材料项
+        // 2) 删除用户勾选确认删除的材料项（仅通用材料；地区补充材料不动）
         var delSet = {};
         var cbs = document.querySelectorAll('#regenProjBody .regen-del-cb:checked');
         for (var k = 0; k < cbs.length; k++) delSet[cbs[k].value] = true;
@@ -2318,14 +2424,16 @@
         (p.groups || []).forEach(function(g) { after += (g.items || []).length; });
         try { DataBridge.saveDeclarationProjects(PROJECTS); } catch (e) {}
         var pid = p.id, name = p.name;
+        var regionCnt = Object.keys(split.regions).length;
         closeRegenProjModal();
         CURRENT_ID = pid;
         CURRENT_TAB = 'material';
-        materialSubTab = 'basic';
+        materialSubTab = regionCnt ? 'region' : 'basic';
         renderList();
         renderEditor();
-        showToast('✅ 「' + name + '」已重生成：' + before + ' → ' + after + ' 项材料'
-            + (delCount ? '（删除 ' + delCount + ' 项）' : ''), 'success');
+        showToast('✅ 「' + name + '」已重生成：通用材料 ' + before + ' → ' + after + ' 项'
+            + (regionCnt ? '，地区补充新增 ' + regionAdded + ' 项（' + regionCnt + ' 个地区）' : '')
+            + (delCount ? '，删除 ' + delCount + ' 项' : ''), 'success');
     }
 
     function deleteProject(id) {
@@ -2395,21 +2503,21 @@
         + '    <label class="block text-xs font-bold text-slate-600 mb-1.5"><i class="fa fa-info-circle text-blue-400 mr-1"></i>填写提示（用户hover时看到的详细说明）</label>'
         + '    <textarea id="editTip" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400 resize-y" placeholder="例如：需提供近3年研发费用占比≥5%的审计报告...">'+(m.tip||'')+'</textarea>'
         + '  </div>'
-        // 样例文件名
+        // 样例（引用样例库）
         + '  <div>'
-        + '    <label class="block text-xs font-bold text-slate-600 mb-1.5"><i class="fa fa-file-text-o text-indigo-400 mr-1"></i>样例文件名</label>'
-        + '    <input id="editSampleName" type="text" value="'+(m.sampleName||'')+'" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400" placeholder="例如：研发费用审计报告.pdf">'
+        + '    <div class="flex items-center justify-between mb-1.5">'
+        + '      <label class="text-xs font-bold text-slate-600"><i class="fa fa-file-text-o text-indigo-400 mr-1"></i>样例（引用样例库）</label>'
+        + '      <button type="button" onclick="openSampleLibModal()" class="text-[10.5px] font-bold text-indigo-600 hover:text-indigo-700"><i class="fa fa-cog mr-0.5"></i>管理样例库</button>'
+        + '    </div>'
+        + '    <select id="editSampleId" onchange="onEditSampleChange()" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400">'
+        + '    </select>'
+        + '    <div id="editSampleFileHint" class="mt-1 text-[10px] text-slate-400 leading-relaxed"></div>'
         + '  </div>'
         // 样例内容预览
         + '  <div>'
-        + '    <label class="block text-xs font-bold text-slate-600 mb-1.5"><i class="fa fa-eye text-purple-400 mr-1"></i>样例内容预览（用户点击「样例」按钮时展示的内容）</label>'
-        + '    <div class="flex items-center gap-2 mb-2">'
-        + '      <label class="px-3 py-1.5 bg-indigo-50 text-indigo-600 text-[11px] font-bold rounded-lg border border-indigo-200 hover:bg-indigo-100 cursor-pointer transition-all"><i class="fa fa-upload mr-1"></i>上传样例文件'
-        + '        <input type="file" accept=".txt,.pdf,.doc,.docx,.xls,.xlsx" class="hidden" onchange="uploadSampleFile(this)">'
-        + '      </label>'
-        + '      <span class="text-[10px] text-slate-400" id="uploadFileName">支持 txt/pdf/doc/xls，上传后内容自动填入下方文本框</span>'
-        + '    </div>'
-        + '    <textarea id="editSamplePreview" rows="8" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-400 resize-y font-mono leading-relaxed" placeholder="可上传文件自动填入，或直接粘贴样例内容...">'+(m.samplePreview||'')+'</textarea>'
+        + '    <label class="block text-xs font-bold text-slate-600 mb-1.5"><i class="fa fa-eye text-purple-400 mr-1"></i>样例内容预览（来源样例库，前端「样例」弹窗展示）</label>'
+        + '    <textarea id="editSamplePreview" rows="7" readonly class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none font-mono leading-relaxed" placeholder="选择样例后自动带入内容"></textarea>'
+        + '    <div class="mt-1 text-[10px] text-slate-400"><i class="fa fa-info-circle mr-0.5"></i>样例文件请放入项目根目录 templates/ 下，样例库保存相对路径，前端可直接下载原文件。</div>'
         + '  </div>'
         + '</div>'
         + '<div class="px-6 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">'
@@ -2421,39 +2529,210 @@
         + '</div>'
         + '</div>';
         document.body.appendChild(mask);
+        fillEditSampleSelect(m.sampleId || '');
     }
+
+    // 编辑材料弹窗：样例下拉
+    function fillEditSampleSelect(selectedId) {
+        var sel = document.getElementById('editSampleId');
+        if (!sel) return;
+        var lib = [];
+        try { lib = DataBridge.loadDeclarationSamples() || []; } catch(e){}
+        var html = '<option value="">不使用样例</option>';
+        lib.forEach(function(s) {
+            html += '<option value="' + _addProjEsc(s.id) + '"' + (s.id === selectedId ? ' selected' : '') + '>'
+                + _addProjEsc(s.name) + (s.file ? '（' + _addProjEsc(s.file.split('/').pop()) + '）' : '') + '</option>';
+        });
+        sel.innerHTML = html;
+        onEditSampleChange();
+    }
+    function onEditSampleChange() {
+        var sel = document.getElementById('editSampleId');
+        var ta = document.getElementById('editSamplePreview');
+        var hint = document.getElementById('editSampleFileHint');
+        if (!sel || !ta) return;
+        var s = null;
+        try { s = sel.value ? DataBridge.getDeclarationSample(sel.value) : null; } catch(e){}
+        ta.value = s ? (s.preview || '') : '';
+        if (hint) {
+            hint.innerHTML = s
+                ? (s.file ? '<i class="fa fa-link mr-0.5"></i>文件路径：' + _addProjEsc(s.file) : '<i class="fa fa-info-circle mr-0.5"></i>未设置文件路径，前端仅展示文本样例')
+                : '未选择样例时，前端「样例」按钮不可用';
+        }
+    }
+
+    // 编辑材料弹窗：管理样例库
+    function openSampleLibModal() {
+        if (document.getElementById('sampleLibMask')) return;
+        var lib = [];
+        try { lib = DataBridge.loadDeclarationSamples() || []; } catch(e){}
+        SAMPLE_LIB_EDIT = JSON.parse(JSON.stringify(lib));
+        var mask = document.createElement('div');
+        mask.className = 'modal-mask';
+        mask.id = 'sampleLibMask';
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:10050;display:flex;align-items:center;justify-content:center;';
+        mask.onclick = function(e){ if(e.target.id==='sampleLibMask') mask.remove(); };
+        mask.innerHTML = '<div style="width:840px;height:86vh;background:white;border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -15px rgba(15,23,42,0.4);display:flex;flex-direction:column;">'
+            + '<div class="px-6 py-4 bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-slate-100 flex items-center justify-between">'
+            + '  <div><div class="text-sm font-black text-slate-800"><i class="fa fa-folder-open-o text-indigo-500 mr-1"></i>样例库</div><div class="text-[10.5px] text-slate-500">所有材料共用；修改后引用该样例的材料同步生效</div></div>'
+            + '  <button onclick="document.getElementById(\'sampleLibMask\').remove()" class="w-8 h-8 rounded-lg bg-white/70 hover:bg-white text-slate-500 flex items-center justify-center"><i class="fa fa-times"></i></button>'
+            + '</div>'
+            + '<div class="flex-1 flex min-h-0">'
+            + '  <div class="w-60 border-r border-slate-100 flex flex-col min-h-0 bg-slate-50/40">'
+            + '    <div class="p-2.5 border-b border-slate-100">'
+            + '      <input id="smpSearch" oninput="sampleLibSearch(this.value)" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] outline-none focus:ring-2 focus:ring-indigo-400" placeholder="搜索样例名称…">'
+            + '    </div>'
+            + '    <div id="smpList" class="flex-1 overflow-y-auto scroll-thin p-1.5 space-y-0.5"></div>'
+            + '    <div class="p-2.5 border-t border-slate-100">'
+            + '      <button onclick="addSampleLibEntry()" class="w-full py-1.5 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa fa-plus mr-1"></i>新增样例</button>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div id="smpForm" class="flex-1 overflow-y-auto scroll-thin p-5 space-y-3"></div>'
+            + '</div>'
+            + '<div class="px-6 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">'
+            + '  <span class="text-[10px] text-slate-400"><i class="fa fa-info-circle mr-0.5"></i>附件需手动放入项目 templates/ 目录，此处只需登记相对路径</span>'
+            + '  <div class="flex items-center gap-2">'
+            + '    <button onclick="removeSampleLibCurrent()" class="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-red-200 text-red-500 hover:bg-red-50"><i class="fa fa-trash mr-1"></i>删除当前</button>'
+            + '    <button onclick="saveSampleLibFromModal()" class="px-4 py-1.5 text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"><i class="fa fa-save mr-1"></i>保存样例库</button>'
+            + '  </div>'
+            + '</div>'
+            + '</div>';
+        document.body.appendChild(mask);
+        SAMPLE_LIB_CUR = SAMPLE_LIB_EDIT.length ? 0 : -1;
+        renderSampleLibAll();
+    }
+    function renderSampleLibAll() {
+        var list = document.getElementById('smpList');
+        var form = document.getElementById('smpForm');
+        if (!list || !form) return;
+        var kw = (SAMPLE_LIB_SEARCH || '').toLowerCase();
+        var html = '';
+        SAMPLE_LIB_EDIT.forEach(function(s, i) {
+            if (kw && (s.name || '').toLowerCase().indexOf(kw) === -1 && (s.file || '').toLowerCase().indexOf(kw) === -1) return;
+            var on = i === SAMPLE_LIB_CUR;
+            html += '<div onclick="sampleLibSelect(' + i + ')" class="px-2.5 py-2 rounded-lg cursor-pointer text-[11px] '
+                + (on ? 'bg-indigo-50 text-indigo-700 font-bold ring-1 ring-indigo-200' : 'text-slate-600 hover:bg-white')
+                + '"><div class="truncate">' + _addProjEsc(s.name || '（未命名样例）') + '</div>'
+                + '<div class="text-[9px] text-slate-400 truncate mt-0.5">' + _addProjEsc(s.file || '未设置文件') + '</div></div>';
+        });
+        list.innerHTML = html || '<div class="text-center text-[11px] text-slate-400 py-8">暂无样例</div>';
+
+        if (SAMPLE_LIB_CUR < 0 || !SAMPLE_LIB_EDIT[SAMPLE_LIB_CUR]) {
+            form.innerHTML = '<div class="text-center text-xs text-slate-400 py-16"><i class="fa fa-folder-open-o text-2xl block mb-2"></i>左侧选择样例，或点击「新增样例」</div>';
+            return;
+        }
+        var s = SAMPLE_LIB_EDIT[SAMPLE_LIB_CUR];
+        form.innerHTML = '<div>'
+            + '  <label class="block text-xs font-bold text-slate-600 mb-1.5">样例名称（展示给用户）</label>'
+            + '  <input id="smpCurName" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-400" value="' + _addProjEsc(s.name || '') + '" placeholder="例如：营业执照副本样例">'
+            + '</div>'
+            + '<div>'
+            + '  <label class="block text-xs font-bold text-slate-600 mb-1.5">样例文件路径（相对项目根目录）</label>'
+            + '  <input id="smpCurFile" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-400" value="' + _addProjEsc(s.file || '') + '" placeholder="templates/通用/营业执照副本示例.pdf">'
+            + '</div>'
+            + '<div>'
+            + '  <label class="block text-xs font-bold text-slate-600 mb-1.5">上传附件自动填入预览（txt 可读，pdf/word 请手动粘贴）</label>'
+            + '  <div class="flex items-center gap-2">'
+            + '    <label class="px-3 py-1.5 bg-indigo-50 text-indigo-600 text-[11px] font-bold rounded-lg border border-indigo-200 hover:bg-indigo-100 cursor-pointer transition-all"><i class="fa fa-upload mr-1"></i>选择文件'
+            + '      <input type="file" accept=".txt,.md,.csv" class="hidden" onchange="sampleLibUpload(this)">'
+            + '    </label>'
+            + '    <span id="smpUploadHint" class="text-[10px] text-slate-400">选择后将读取文本内容，并自动建议文件路径</span>'
+            + '  </div>'
+            + '</div>'
+            + '<div>'
+            + '  <label class="block text-xs font-bold text-slate-600 mb-1.5">样例文本（前端「样例」弹窗展示，可留空）</label>'
+            + '  <textarea id="smpCurPreview" rows="10" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-[11px] outline-none focus:ring-2 focus:ring-indigo-400 resize-y font-mono leading-relaxed" placeholder="样例内容摘要…">' + _addProjEsc(s.preview || '') + '</textarea>'
+            + '</div>';
+    }
+    function sampleLibCollectCurrent() {
+        if (SAMPLE_LIB_CUR < 0 || !SAMPLE_LIB_EDIT[SAMPLE_LIB_CUR]) return;
+        var n = document.getElementById('smpCurName');
+        if (!n) return;
+        var s = SAMPLE_LIB_EDIT[SAMPLE_LIB_CUR];
+        s.name = n.value.trim();
+        s.file = (document.getElementById('smpCurFile').value || '').trim();
+        s.preview = document.getElementById('smpCurPreview').value;
+    }
+    function sampleLibSelect(i) {
+        sampleLibCollectCurrent();
+        SAMPLE_LIB_CUR = i;
+        renderSampleLibAll();
+    }
+    function sampleLibSearch(v) {
+        sampleLibCollectCurrent();
+        SAMPLE_LIB_SEARCH = v || '';
+        renderSampleLibAll();
+    }
+    function sampleLibUpload(input) {
+        var f = input.files && input.files[0];
+        if (!f) return;
+        var hint = document.getElementById('smpUploadHint');
+        if (hint) hint.innerText = f.name + ' · 读取中…';
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var text = e.target.result || '';
+            if (text.length > 8000) text = text.substring(0, 8000) + '\n（内容过长，已截取前 8000 字符）';
+            var ta = document.getElementById('smpCurPreview');
+            if (ta) ta.value = text;
+            var fp = document.getElementById('smpCurFile');
+            if (fp && !fp.value.trim()) fp.value = 'templates/通用/' + f.name;
+            if (hint) hint.innerText = f.name + ' · 已读取 ' + text.length + ' 字符（文件需手动放入 templates/ 目录）';
+        };
+        reader.onerror = function() {
+            if (hint) hint.innerText = f.name + ' · 读取失败，请手动粘贴文本';
+        };
+        reader.readAsText(f, 'UTF-8');
+    }
+    function addSampleLibEntry() {
+        sampleLibCollectCurrent();
+        SAMPLE_LIB_EDIT.push({ id: 'smp_' + Date.now().toString(36), name: '', file: '', preview: '' });
+        SAMPLE_LIB_CUR = SAMPLE_LIB_EDIT.length - 1;
+        renderSampleLibAll();
+    }
+    function removeSampleLibCurrent() {
+        if (SAMPLE_LIB_CUR < 0 || !SAMPLE_LIB_EDIT[SAMPLE_LIB_CUR]) return;
+        if (!confirm('确定删除该样例？引用它的材料将变为「不使用样例」。')) return;
+        SAMPLE_LIB_EDIT.splice(SAMPLE_LIB_CUR, 1);
+        SAMPLE_LIB_CUR = Math.min(SAMPLE_LIB_CUR, SAMPLE_LIB_EDIT.length - 1);
+        renderSampleLibAll();
+    }
+    function saveSampleLibFromModal() {
+        sampleLibCollectCurrent();
+        SAMPLE_LIB_EDIT = SAMPLE_LIB_EDIT.filter(function(s) { return s.name; });
+        try { DataBridge.saveDeclarationSamples(SAMPLE_LIB_EDIT); } catch(e){}
+        var mask = document.getElementById('sampleLibMask');
+        if (mask) mask.remove();
+        var sel = document.getElementById('editSampleId');
+        var keep = sel ? sel.value : '';
+        fillEditSampleSelect(keep);
+        showToast('样例库已保存（' + SAMPLE_LIB_EDIT.length + ' 个样例）', 'success');
+    }
+    var SAMPLE_LIB_EDIT = [];
+    var SAMPLE_LIB_CUR = -1;
+    var SAMPLE_LIB_SEARCH = '';
 
     function confirmEditItem(gi, mi) {
         const p = getCurrent();
         const m = p.groups[gi].items[mi];
         m.tip = document.getElementById('editTip').value;
-        m.sampleName = document.getElementById('editSampleName').value;
-        m.samplePreview = document.getElementById('editSamplePreview').value;
+        var sid = document.getElementById('editSampleId').value;
+        m.sampleId = sid || '';
+        if (sid) {
+            var s = null;
+            try { s = DataBridge.getDeclarationSample(sid); } catch(e){}
+            if (s) {
+                m.sampleName = s.name;
+                m.sampleFile = s.file || '';
+                m.samplePreview = s.preview || '';
+            }
+        } else {
+            m.sampleName = '';
+            m.sampleFile = '';
+            m.samplePreview = '';
+        }
         document.getElementById('editItemMask').remove();
         renderTab();
         showToast('材料详情已更新，记得点击顶部「保存全部配置」', 'success');
-    }
-
-    function uploadSampleFile(input) {
-        const file = input.files[0];
-        if (!file) return;
-        document.getElementById('uploadFileName').innerText = file.name + ' · 正在读取...';
-        // 如果样例文件名为空，自动填入文件名
-        const nameInput = document.getElementById('editSampleName');
-        if (!nameInput.value) nameInput.value = file.name;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            var text = e.target.result || '';
-            // 截取前5000字符防止localStorage溢出
-            if (text.length > 5000) text = text.substring(0, 5000) + '\n\n（内容过长，已截取前5000字符）';
-            document.getElementById('editSamplePreview').value = text;
-            document.getElementById('uploadFileName').innerText = file.name + ' · 已读取 ' + text.length + ' 字符';
-        };
-        reader.onerror = function() {
-            document.getElementById('uploadFileName').innerText = file.name + ' · 读取失败，请手动粘贴内容';
-        };
-        // txt直接读文本，其他类型也尝试以文本方式读取
-        reader.readAsText(file, 'UTF-8');
     }
 
     function saveAll() {
@@ -2852,24 +3131,27 @@
             policies.forEach(function(policy) {
                 var rg = policy.region || {};
                 var locality = rg.city || rg.district || rg.province || '属地';
+                var isLocal = rg.province && rg.province !== '全国';
+                // 记录材料所属地区：国家级材料进通用材料，地方材料进对应地区的补充材料
+                var regMeta = isLocal ? { province: rg.province, city: rg.city || '', district: rg.district || '' } : null;
                 var conds = (policy.conditions || []).map(condText).filter(Boolean);
                 conds.forEach(function(c) {
                     if (mergedConds.indexOf(c) === -1) mergedConds.push(c);
                 });
                 if (conds.length) {
-                    addPolicyItem({ name:'申报条件佐证材料（' + policy.name + '）', required:true,
+                    addPolicyItem({ name:'申报条件佐证材料（' + policy.name + '）', required:true, _region:regMeta,
                         tip:'按《' + policy.name + '》条件逐项提供证明：' + conds.join('；') + '；每项标注对应材料编号',
                         sampleName:'条件佐证材料清单.xlsx',
                         samplePreview:'政策条件 | 企业实际值 | 佐证材料编号\n' + conds.map(function(c, i){ return c + ' | 待填写 | 附件' + (i + 1); }).join('\n')
                     });
                 }
-                addPolicyItem({ name:'申报通知/指南原文（' + policy.name + '）', required:true,
+                addPolicyItem({ name:'申报通知/指南原文（' + policy.name + '）', required:true, _region:regMeta,
                     tip:'提供《' + policy.name + '》对应批次的申报通知或指南原文，材料顺序与格式以其为准',
                     sampleName:(policy.name || '申报指南') + '.pdf',
                     samplePreview:'申报通知/指南\n政策名称：' + policy.name + '\n主管部门：' + (policy.dept || '—') + '\n材料要求：按指南附件清单顺序装订'
                 });
-                if (rg.province && rg.province !== '全国') {
-                    addPolicyItem({ name:locality + '属地补充材料', required:true,
+                if (isLocal) {
+                    addPolicyItem({ name:locality + '属地补充材料', required:true, _region:regMeta,
                         tip:'按' + locality + '主管部门要求提供属地附加材料（如属地推荐函、社保缴纳证明等），以最新申报通知为准',
                         sampleName:locality + '属地补充材料.zip',
                         samplePreview:'属地补充材料\n属地推荐函.pdf\n社保缴纳证明.pdf'
@@ -2896,6 +3178,69 @@
             });
         });
         return base;
+    }
+
+    // ===== 生成结果按地区拆分：国家级 → 通用材料；地方 → 地区补充材料 =====
+    function _regionKeyOf(r) {
+        return 'province·' + r.province
+            + (r.city ? '·city·' + r.city : '')
+            + (r.district ? '·district·' + r.district : '');
+    }
+    function _regionLabelOf(r) {
+        return [r.province, r.city, r.district].filter(Boolean).join('/');
+    }
+    function _regionsOfItem(it) {
+        var r = it && it._region;
+        return (r && r.province && r.province !== '全国') ? r : null;
+    }
+    function _splitDraftByRegion(draft) {
+        var base = [];
+        var regions = {}; // key -> { label, items }
+        (draft || []).forEach(function(g) {
+            var baseItems = [];
+            (g.items || []).forEach(function(it) {
+                var r = _regionsOfItem(it);
+                if (r) {
+                    var k = _regionKeyOf(r);
+                    if (!regions[k]) regions[k] = { label: _regionLabelOf(r), items: [] };
+                    regions[k].items.push(it);
+                } else {
+                    baseItems.push(it);
+                }
+            });
+            if (baseItems.length) base.push({ title: g.title, icon: g.icon, color: g.color, items: baseItems });
+        });
+        return { base: base, regions: regions };
+    }
+    function _stripItemMeta(it) {
+        var c = {};
+        Object.keys(it).forEach(function(k) { if (k !== '_region') c[k] = it[k]; });
+        return c;
+    }
+    // 把地区材料写入 regionOverrides
+    function _applyRegionAdds(p, regions) {
+        p.regionOverrides = p.regionOverrides || {};
+        var added = 0;
+        Object.keys(regions || {}).forEach(function(k) {
+            var ov = p.regionOverrides[k];
+            if (!ov) ov = p.regionOverrides[k] = { adds: [], edits: [], removes: [] };
+            ov.adds = ov.adds || [];
+            regions[k].items.forEach(function(it) {
+                if (ov.adds.some(function(x) { return x.name === it.name; })) return;
+                var c = _stripItemMeta(it);
+                ov.adds.push({
+                    group: '地区差异 · ' + regions[k].label,
+                    id: c.id || ('ai_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+                    name: c.name,
+                    required: c.required !== false,
+                    tip: c.tip,
+                    sampleName: c.sampleName,
+                    samplePreview: c.samplePreview
+                });
+                added++;
+            });
+        });
+        return added;
     }
     function renderAiGenPreview(groups) {
         var total = groups.reduce(function(s,g){ return s + g.items.length; }, 0);

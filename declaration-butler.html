@@ -1325,7 +1325,6 @@
                     html += '  <button onclick="triggerItemUpload(\''+p.id+'\',\''+m.id+'\')" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all text-[10.5px] font-bold" title="重新上传（覆盖原附件）"><i class="fa fa-upload mr-1"></i>重传</button>';
                     html += '  <button onclick="removeItemAtt(\''+p.id+'\',\''+m.id+'\')" class="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100 transition-all text-[10.5px] font-bold" title="删除已传附件"><i class="fa fa-trash mr-1"></i>删除</button>';
                 } else {
-                    html += '  <button onclick="downloadSampleFile(\''+p.id+'\',\''+m.id+'\')" class="px-2 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-all text-[10.5px] font-bold" title="下载该材料的空白样例模板，参考填写"><i class="fa fa-download mr-1"></i>模板</button>';
                     html += '  <button onclick="triggerItemUpload(\''+p.id+'\',\''+m.id+'\')" class="px-2 py-1.5 rounded-lg border border-blue-200 bg-blue-600 text-white hover:bg-blue-700 transition-all text-[10.5px] font-bold" title="上传该材料的电子文件，上传后即标记为已完成"><i class="fa fa-upload mr-1"></i>上传</button>';
                 }
                 html += '      </div>';
@@ -1536,28 +1535,43 @@
     function showSample(pid, mid) {
         var m = findMaterial(pid, mid);
         if (!m) return;
+        var s = resolveSample(m);
         var mask = document.createElement('div');
         mask.className = 'modal-mask';
         mask.id = 'sampleModalMask';
         mask.onclick = function(e) { if (e.target.id === 'sampleModalMask') closeSample(); };
         mask.innerHTML = '<div class="sample-modal">'
             + '<div class="px-6 py-4 bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-slate-100 flex items-center justify-between">'
-            + '  <div class="flex items-center space-x-2"><i class="fa fa-file-text-o text-indigo-500"></i><div><div class="text-sm font-black text-slate-800">'+m.sampleName+'</div><div class="text-[10.5px] text-slate-500">样例参考 · 仅供学习与模板使用</div></div></div>'
+            + '  <div class="flex items-center space-x-2"><i class="fa fa-file-text-o text-indigo-500"></i><div><div class="text-sm font-black text-slate-800">'+escapeHtml(s.name || m.name)+'</div><div class="text-[10.5px] text-slate-500">样例参考 · 仅供学习与模板使用</div></div></div>'
             + '  <div class="flex items-center space-x-2">'
             + '    <button onclick="copySampleText()" class="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa fa-copy mr-1"></i>复制内容</button>'
             + '    <button onclick="closeSample()" class="w-8 h-8 rounded-lg bg-white/70 hover:bg-white text-slate-500 flex items-center justify-center"><i class="fa fa-times"></i></button>'
             + '  </div>'
             + '</div>'
             + '<div id="sampleBody" class="p-6 max-h-[60vh] overflow-y-auto scroll-thin">'
-            + '  <div class="mb-4 p-3 bg-blue-50 rounded-xl border border-blue-100 text-[11.5px] text-blue-700 leading-relaxed"><i class="fa fa-info-circle mr-1"></i><b>智能提示：</b>' + m.tip + '</div>'
-            + '  <pre id="sampleText" style="white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.85;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;">' + escapeHtml(m.samplePreview) + '</pre>'
+            + '  <div class="mb-4 p-3 bg-blue-50 rounded-xl border border-blue-100 text-[11.5px] text-blue-700 leading-relaxed"><i class="fa fa-info-circle mr-1"></i><b>智能提示：</b>' + escapeHtml(m.tip || '') + '</div>'
+            + (s.preview ? '  <pre id="sampleText" style="white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.85;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;">' + escapeHtml(s.preview) + '</pre>' : '  <div class="text-center text-xs text-slate-400 py-10">该样例未配置文本预览，可直接下载样例原文件</div>')
             + '</div>'
             + '<div class="px-6 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">'
             + '  <span class="text-[10.5px] text-slate-400"><i class="fa fa-shield mr-1"></i>样例来自2025年成功申报案例，已脱敏处理</span>'
-            + '  <button onclick="downloadSample()" class="px-4 py-1.5 text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-all"><i class="fa fa-download mr-1"></i>下载样例文本</button>'
+            + '  <button onclick="downloadSample()" class="px-4 py-1.5 text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-all"><i class="fa fa-download mr-1"></i>' + (s.file ? '下载样例文件' : '下载样例文本') + '</button>'
             + '</div>'
             + '</div>';
+        mask._sampleFile = s.file || '';
+        mask._sampleName = s.name || m.sampleName || m.name;
         document.body.appendChild(mask);
+    }
+    // 解析材料样例：优先引用样例库（sampleId），回退到材料自身快照字段
+    function resolveSample(m) {
+        var lib = null;
+        if (m && m.sampleId && window.DataBridge && DataBridge.getDeclarationSample) {
+            try { lib = DataBridge.getDeclarationSample(m.sampleId); } catch(e) {}
+        }
+        return {
+            name: (lib && lib.name) || (m && m.sampleName) || '',
+            file: (lib && lib.file) || (m && m.sampleFile) || '',
+            preview: (lib && lib.preview) || (m && m.samplePreview) || ''
+        };
     }
     function closeSample() {
         var m = document.getElementById('sampleModalMask');
@@ -1577,10 +1591,21 @@
         } catch(e) { showToast('复制失败，请手动选中', 'error'); }
     }
     function downloadSample() {
+        var maskEl = document.getElementById('sampleModalMask');
+        var file = maskEl ? (maskEl._sampleFile || '') : '';
+        if (file) {
+            var a0 = document.createElement('a');
+            a0.href = file;
+            a0.download = file.split('/').pop();
+            document.body.appendChild(a0);
+            a0.click();
+            document.body.removeChild(a0);
+            showToast('样例文件下载中：' + a0.download, 'success');
+            return;
+        }
         var s = document.getElementById('sampleText');
-        if (!s) return;
-        var titleEl = document.querySelector('#sampleModalMask .text-sm');
-        var fileName = (titleEl ? titleEl.innerText : '样例参考') + '.txt';
+        if (!s) { showToast('该样例暂无可下载内容', 'info'); return; }
+        var fileName = ((maskEl && maskEl._sampleName) || '样例参考') + '.txt';
         var blob = new Blob(['\uFEFF' + s.innerText], { type: 'text/plain;charset=utf-8' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -1590,28 +1615,6 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(a.href);
         showToast('样例文本已下载', 'success');
-    }
-    // 直接按材料下载样例模板（无需打开样例弹窗）
-    function downloadSampleFile(pid, mid) {
-        var m = findMaterial(pid, mid);
-        if (!m) return;
-        var content = m.samplePreview || m.tip || '';
-        if (!content) { showToast('该材料暂未配置样例模板', 'info'); return; }
-        var body = '【' + m.name + '】样例参考模板\n';
-        body += '说明：以下内容为样例参考，请按企业实际情况准备正式材料。\n';
-        body += '='.repeat(46) + '\n\n';
-        body += '一、填写提示\n' + (m.tip || '无') + '\n\n';
-        body += '二、样例内容\n' + content + '\n';
-        var fileName = (m.sampleName && m.sampleName !== '-' ? m.sampleName.replace(/\.[^.]+$/, '') : m.name) + '_样例模板.txt';
-        var blob = new Blob(['\uFEFF' + body], { type: 'text/plain;charset=utf-8' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(a.href);
-        showToast('样例模板已下载：' + fileName, 'success');
     }
     function viewAllSamples() {
         var p = getCurrentProject();

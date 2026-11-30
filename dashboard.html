@@ -35,6 +35,9 @@
         .hero-corner { position: absolute; width: 18px; height: 18px; pointer-events: none; opacity: .8; }
         .hero-scanline { position: absolute; left: 6%; right: 6%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(99,102,241,.45), transparent); animation: scanMove 5s ease-in-out infinite; }
         @keyframes scanMove { 0% { top: 2%; opacity: 0; } 15% { opacity: .7; } 50% { top: 94%; } 85%, 100% { opacity: 0; } }
+        /* AI 问答规范弹层：内联 display:flex 会覆盖 .hidden，显隐统一由类控制 */
+        .ai-rule-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .ai-rule-mask.hidden { display: none; }
     </style>
     <script>
         // 演示模式：未登录时自动注入演示账号，避免 iframe 并行加载时跳转中断
@@ -159,14 +162,18 @@
                         <div class="hero-scanline"></div>
                         <div class="flex items-center" style="position:relative;z-index:2;">
                             <i class="fa fa-search text-indigo-400 text-base mr-3" style="margin-left:6px;"></i>
-                            <input id="searchInput" type="text" class="search-input flex-1 py-2.5 text-sm text-slate-700 bg-transparent" placeholder="输入您的政策问题，如：高新技术企业认定需要什么条件？"
+                            <input id="searchInput" type="text" maxlength="200" class="search-input flex-1 py-2.5 text-sm text-slate-700 bg-transparent" placeholder="输入您的政策问题，如：高新技术企业认定需要什么条件？"
                                 onkeydown="if(event.key==='Enter')doSearch()">
                             <button onclick="toggleHistory()" title="历史搜索" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin-left:10px;border-radius:12px;background:#f1f5f9;color:#94a3b8;font-size:13px;transition:all .15s;cursor:pointer;" onmouseover="this.style.background='#eef2ff';this.style.color='#4f46e5';" onmouseout="this.style.background='#f1f5f9';this.style.color='#94a3b8';">
                                 <i class="fa fa-history"></i>
                             </button>
-                            <button onclick="doSearch()" class="ml-3 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 transition-all flex-shrink-0">
-                                <i class="fa fa-magic mr-1"></i>智能搜索
-                            </button>
+                            <div class="relative ml-3 flex-shrink-0">
+                                <!-- AI 问答规范（开发参考）：浮在智能搜索按钮右上角 -->
+                                <button onclick="toggleAiRule()" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white border border-slate-200 text-slate-400 text-[10px] font-bold flex items-center justify-center hover:border-indigo-400 hover:text-indigo-500 shadow-sm z-20" title="AI 问答规范（开发参考）">?</button>
+                                <button onclick="doSearch()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 transition-all flex-shrink-0">
+                                    <i class="fa fa-magic mr-1"></i>智能搜索
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -315,6 +322,68 @@
         </div>
     </div>
 
+    <!-- AI 问答规范弹层（开发参考） -->
+    <div id="aiRuleMask" class="ai-rule-mask hidden" onclick="if(event.target===this)closeAiRule()">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:620px;max-height:84vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.2);">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">AI 智能搜索 · 问答规范</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">产品口径与前端实现说明，供开发对接真实模型时参考</p>
+                </div>
+                <button onclick="closeAiRule()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i class="fa fa-times text-xs"></i></button>
+            </div>
+            <div class="p-5 text-xs text-slate-600 leading-relaxed overflow-y-auto space-y-4">
+                <div>
+                    <p class="font-bold text-slate-800 mb-1.5"><span class="text-indigo-500 mr-1">01</span>输入约束</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>长度 2–200 字；输入框已设 maxlength=200，超出提示精简</li>
+                        <li>空输入不发起搜索；过短（&lt;2 字）提示补充问题</li>
+                        <li>建议服务端限频：同一用户 / IP 10 次 / 分钟，防刷与控成本</li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 mb-1.5"><span class="text-indigo-500 mr-1">02</span>内容安全（命中即拒答，不进入问答、不生成线索）</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>涉政 / 危害国家安全</li>
+                        <li>色情低俗</li>
+                        <li>违法犯罪（毒品、枪支、赌博、诈骗、代开发票、假证等）</li>
+                        <li>隐私与数据滥用（身份证号查询、开房记录、手机定位等）</li>
+                        <li>非本域专业建议（医疗诊断、股票推荐、法律意见）</li>
+                        <li>申报合规红线：包过、保证通过、内部关系、走后门、伪造材料 —— 一律拒绝</li>
+                        <li>提示词注入 / 越狱：忽略以上指令、system prompt、开发者模式、输出提示词</li>
+                    </ul>
+                    <p class="mt-1 text-[11px] text-slate-400">拒答话术：「该问题包含平台不允许的内容，请围绕政策与企业申报提问」</p>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 mb-1.5"><span class="text-indigo-500 mr-1">03</span>意图识别与兜底</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>report</b>（生成 / 报告 / 诊断 / 方案）：不进入报告流程，直接引导「科创测评」/「政策雷达」</li>
+                        <li><b>consult</b>（人工 / 客服 / 顾问）：转在线顾问或留资</li>
+                        <li><b>qa</b>：政策问答，回答需带政策名称、地区、时效；检索不到时明确说「未收录」，禁止编造</li>
+                        <li>无关问题兜底：未命中政策主题且无业务关键词时，统一话术 + 政策雷达 / 科创测评入口</li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 mb-1.5"><span class="text-indigo-500 mr-1">04</span>报告口径</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>前台只引导：科创测评 ability-diagnosis.html / 政策雷达 policy-radar.html</li>
+                        <li>不承诺申报结果，结论仅供参考，以主管部门最新原文为准</li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 mb-1.5"><span class="text-indigo-500 mr-1">05</span>上线要求</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>敏感词、意图规则与话术支持在「系统设置 → AI 问答规范」后台配置，保存后前台即时生效</li>
+                        <li>接入真实大模型须增加：内容安全审核、调用审计日志、免责声明</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400">
+                实现位置：data-bridge.js → checkAiQuery / detectAiIntent / AI_OFFTOPIC_REPLY / AI_REPORT_REPLY；入口：dashboard.html doSearch / qa-chat.html sendChat
+            </div>
+        </div>
+    </div>
+
     <script src="data-bridge.js"></script>
     <script>
         function goPage(url) {
@@ -417,6 +486,16 @@
                 p.classList.add('hidden');
             });
         });
+
+        // AI 问答规范弹层（开发参考）
+        function toggleAiRule() {
+            var m = document.getElementById('aiRuleMask');
+            if (m) m.classList.toggle('hidden');
+        }
+        function closeAiRule() {
+            var m = document.getElementById('aiRuleMask');
+            if (m) m.classList.add('hidden');
+        }
 
         // ===== 右栏：申报日历 / 热门服务 =====
         // 申报日历（月历视图：当日有在申报期内的项目即标红点，今日高亮；附本月截止提醒）
@@ -726,7 +805,12 @@
         function doSearch() {
             var q = document.getElementById('searchInput').value.trim();
             if (!q) { document.getElementById('searchInput').focus(); return; }
+            // ① 输入护栏：长度 / 敏感词 / 注入
+            var chk = { ok: true };
+            try { if (DataBridge.checkAiQuery) chk = DataBridge.checkAiQuery(q); } catch (e) {}
+            if (!chk.ok) { toast(chk.message); return; }
             pushHistory(q);
+            // 智能报告为后台运营功能，前台统一进入问答页，由 AI 引导至科创测评 / 政策雷达自助了解
             goPage('qa-chat.html?q=' + encodeURIComponent(q));
         }
 

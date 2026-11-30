@@ -19,6 +19,9 @@
         .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 20px; border-radius: 10px; font-size: 13px; color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.15); opacity: 0; transition: opacity .25s; pointer-events: none; }
         .toast.show { opacity: 1; }
         .page-title::before { content: ''; width: 4px; height: 18px; background: #16a34a; border-radius: 2px; margin-right: 10px; display: inline-block; vertical-align: middle; }
+        .sp-mask { position: fixed; inset: 0; background: rgba(17,24,39,.45); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .sp-mask.hidden { display: none; }
+        .sp-card { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0,0,0,.2); max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; }
     </style>
 </head>
 <body class="min-h-screen">
@@ -54,6 +57,44 @@
     </div>
 
     <div id="toast" class="toast"></div>
+
+    <!-- 分享报告弹层 -->
+    <div id="shareRepMask" class="sp-mask hidden" onclick="if(event.target===this)closeShareRep()">
+        <div class="sp-card">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-gray-800 text-sm">分享报告</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5" id="shareRepSub"></p>
+                </div>
+                <button onclick="closeShareRep()" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times"></i></button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">分享客户</label>
+                    <select id="shareRepCustomer" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">分享渠道</label>
+                    <div class="flex gap-4 text-xs text-gray-600">
+                        <label class="flex items-center gap-1.5"><input type="radio" name="shareRepChannel" value="站内推送" checked class="accent-green-600">站内推送（会员中心查看）</label>
+                        <label class="flex items-center gap-1.5"><input type="radio" name="shareRepChannel" value="外链" class="accent-green-600">外链（追踪链接）</label>
+                    </div>
+                </div>
+                <div id="shareRepResult" class="hidden">
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">追踪链接</label>
+                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-2 text-[11px] text-gray-500 break-all mb-2" id="shareRepUrl"></div>
+                    <div class="flex gap-2">
+                        <button onclick="copyShareRepUrl()" class="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-[11px] font-bold hover:bg-brand-700"><i class="fa fa-copy mr-1"></i>复制链接</button>
+                        <button onclick="openPage('share-management.html')" class="px-3 py-1.5 border border-gray-200 text-gray-600 rounded-lg text-[11px] hover:bg-gray-50">去分享管理查看</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-gray-100 flex justify-end gap-2">
+                <button onclick="closeShareRep()" class="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50">取消</button>
+                <button id="shareRepSubmit" onclick="submitShareRep()" class="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-bold hover:bg-brand-700"><i class="fa fa-paper-plane mr-1"></i>确认分享</button>
+            </div>
+        </div>
+    </div>
 
     <script src="data-bridge.js?v=20261126b"></script>
     <script>
@@ -137,6 +178,7 @@
                     '<td class="px-4 py-3.5 text-center text-gray-500 text-xs">' + sh.length + ' / ' + views + '</td>' +
                     '<td class="px-4 py-3.5 text-gray-500 text-xs">' + esc(r.createdAt || '-') + '</td>' +
                     '<td class="px-5 py-3.5 text-right whitespace-nowrap">' +
+                    '<button onclick="openShareRep(\'' + esc(r.id) + '\')" title="分享" class="text-gray-500 hover:text-brand-600 px-2 text-xs"><i class="fa fa-paper-plane mr-1"></i>分享</button>' +
                     '<button onclick="viewReport(\'' + esc(r.id) + '\')" title="查看" class="text-gray-500 hover:text-brand-600 px-2 text-xs"><i class="fa fa-eye mr-1"></i>查看</button>' +
                     '<button onclick="editReport(\'' + esc(r.id) + '\')" title="编辑" class="text-gray-500 hover:text-brand-600 px-2 text-xs"><i class="fa fa-edit mr-1"></i>编辑</button>' +
                     '<button onclick="delReport(\'' + esc(r.id) + '\')" title="删除" class="text-gray-400 hover:text-red-500 px-2 text-xs"><i class="fa fa-trash"></i></button>' +
@@ -160,6 +202,92 @@
         }
 
         function goPage(p) { curPage = p; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        // ===== 分享报告 =====
+        var SHARE_REP_ID = null;
+        var SHARE_REP_URL = '';
+        function openShareRep(rid) {
+            var r = REPORTS.find(function(x) { return x.id === rid; });
+            if (!r) { toast('未找到该报告', false); return; }
+            SHARE_REP_ID = rid;
+            SHARE_REP_URL = '';
+            document.getElementById('shareRepSub').textContent = (r.title || '未命名报告') + ' · ' + (r.customerName || '—');
+            document.getElementById('shareRepResult').classList.add('hidden');
+            document.getElementById('shareRepSubmit').classList.remove('hidden');
+            var defCh = document.querySelector('input[name="shareRepChannel"][value="站内推送"]');
+            if (defCh) defCh.checked = true;
+            var custs = [];
+            try { custs = DataBridge.loadCustomers() || []; } catch (e) {}
+            var sel = document.getElementById('shareRepCustomer');
+            sel.innerHTML = custs.length
+                ? custs.map(function(c) {
+                    var who = c.contact || c.realName || '—';
+                    return '<option value="' + esc(c.id) + '">' + esc((c.name || c.realName || '未命名') + ' · ' + who + (c.phone ? ' ' + c.phone : '')) + '</option>';
+                }).join('')
+                : '<option value="">暂无客户</option>';
+            var target = custs.find(function(c) { return c.id === r.customerId || (c.name && c.name === r.customerName); });
+            if (target) sel.value = target.id;
+            document.getElementById('shareRepMask').classList.remove('hidden');
+        }
+        function closeShareRep() {
+            document.getElementById('shareRepMask').classList.add('hidden');
+            SHARE_REP_ID = null;
+        }
+        function submitShareRep() {
+            if (!SHARE_REP_ID) return;
+            var reports = [];
+            try { reports = DataBridge.loadSalesReports() || []; } catch (e) {}
+            var r = reports.find(function(x) { return x.id === SHARE_REP_ID; });
+            if (!r) { toast('未找到该报告', false); return; }
+            var cid = document.getElementById('shareRepCustomer').value;
+            var custs = [];
+            try { custs = DataBridge.loadCustomers() || []; } catch (e) {}
+            var cust = custs.find(function(c) { return c.id === cid; });
+            if (!cust) { toast('请选择分享客户', false); return; }
+            var chEl = document.querySelector('input[name="shareRepChannel"]:checked');
+            var channel = chEl ? chEl.value : '站内推送';
+            var now = new Date();
+            var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+            var createdAt = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+            var shareId = 'S' + Date.now().toString(36).toUpperCase();
+            var rec = {
+                shareId: shareId,
+                toName: cust.contact || cust.realName || cust.name || '（匿名访问）',
+                toPhone: cust.phone || '',
+                channel: channel,
+                createdAt: createdAt,
+                expireAt: '',
+                views: [],
+                converted: false
+            };
+            if (!Array.isArray(r.shares)) r.shares = [];
+            r.shares.unshift(rec);
+            try { DataBridge.saveSalesReports(reports); } catch (e) {}
+            REPORTS = reports;
+            render();
+            if (channel === '外链') {
+                SHARE_REP_URL = 'report-viewer.html?id=' + encodeURIComponent(r.id) + '&shareId=' + encodeURIComponent(shareId) + '&track=1&src=link';
+                document.getElementById('shareRepUrl').textContent = SHARE_REP_URL;
+                document.getElementById('shareRepResult').classList.remove('hidden');
+                document.getElementById('shareRepSubmit').classList.add('hidden');
+                toast('已生成追踪链接，可复制发送给客户');
+            } else {
+                closeShareRep();
+                toast('已分享给 ' + rec.toName + '（站内推送）');
+            }
+        }
+        function copyShareRepUrl() {
+            if (!SHARE_REP_URL) return;
+            try {
+                navigator.clipboard.writeText(SHARE_REP_URL);
+                toast('追踪链接已复制');
+            } catch (e) {
+                var ta = document.createElement('textarea');
+                ta.value = SHARE_REP_URL; document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); toast('追踪链接已复制'); } catch (e2) { toast('复制失败，请手动选择', false); }
+                document.body.removeChild(ta);
+            }
+        }
+
         function goGenerate() { openPage('sales-report.html'); }
         function viewReport(id) { openPage('report-view.html?id=' + encodeURIComponent(id) + '&owner=1'); }
         function editReport(id) { openPage('sales-report.html?id=' + encodeURIComponent(id)); }

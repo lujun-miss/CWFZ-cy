@@ -15,6 +15,7 @@
         QUAL_RULES:     'ceyuan_qualification_rules',      // 资质判定规则
         CALC_SCHEMES:   'ceyuan_calc_schemes',              // 测算方案存档
         DECLARATION_PROJECTS: 'ceyuan_declaration_projects', // 申报管家项目配置
+        DECL_SAMPLE_LIB: 'ceyuan_declaration_samples',       // 材料样例库（样例/空白模板，材料项按 sampleId 引用）
         DECLARATION_TEMPLATES: 'ceyuan_declaration_templates', // 申报书模板库（省份×项目类型）
         DIAGNOSIS_RULES: 'ceyuan_diagnosis_rules',           // 科创测评规则引擎（硬指标/评分项/DSL）
         CUSTOMERS:      'ceyuan_customers',                  // 客户管理数据
@@ -34,7 +35,8 @@
         PROFILE_DICT:   'ceyuan_profile_dict',                   // 企业画像字典（所属产业/企业资质，运营配置→雷达筛选展示）
         ENTERPRISE_PROFILE: 'ceyuan_enterprise_profile',         // 企业档案（能力诊断填写的企业信息与指标，供其他模块调取）
         SERVICE_CONTACT: 'ceyuan_service_contact',               // 客服与咨询配置（客服电话/在线咨询方式/服务时间/预约响应时效）
-        MEMBERS:        'ceyuan_members'                         // 演示会员库（注册用户登记：企业/个人、会员等级、注册时间，供驾驶舱统计）
+        MEMBERS:        'ceyuan_members',                        // 演示会员库（注册用户登记：企业/个人、会员等级、注册时间，供驾驶舱统计）
+        AI_GUARD:       'ceyuan_ai_guard_config'                 // AI 问答规范（敏感词/意图关键词/话术，后台系统设置维护 → 前台问答实时读取）
     };
 
     // ========== 默认客服与咨询配置 ==========
@@ -2319,6 +2321,35 @@
         return _write(KEYS.DECLARATION_PROJECTS, projects);
     }
 
+    // ========== 样例库（材料样例/空白模板，材料项按 sampleId 引用） ==========
+    const DEFAULT_DECL_SAMPLE_LIB = [
+        { id:'smp_license', name:'营业执照副本样例', file:'templates/通用/营业执照副本示例.txt', preview:'统一社会信用代码：91XXXXXXXXXXXXXX\n名称：XX科技有限公司\n类型：有限责任公司\n法定代表人：张三\n注册资本：1000万元\n成立日期：2018-05-20\n经营范围：软件开发、信息技术服务…' },
+        { id:'smp_audit', name:'财务审计报告样例', file:'templates/通用/财务审计报告示例.txt', preview:'审计报告\nXX审字[2026]第XXX号\nXX科技有限公司全体股东：\n我们审计了后附的财务报表…\n资产总计：5,000万元\n营业收入：8,000万元\n净利润：600万元' },
+        { id:'smp_tax', name:'纳税申报表样例', file:'templates/通用/企业所得税年度纳税申报表示例.txt', preview:'中华人民共和国企业所得税年度纳税申报表（A类）\n税款所属期间：2025-01-01 至 2025-12-31\n营业收入：80,000,000.00\n营业成本：52,000,000.00\n利润总额：6,000,000.00' },
+        { id:'smp_commit', name:'真实性承诺书样例', file:'templates/通用/真实性承诺书示例.txt', preview:'真实性承诺书\n本单位承诺：本次申报材料真实、准确、完整，如有虚假愿承担相应法律责任。\n法定代表人（签字）：________\n单位盖章：________\n日期：____年__月__日' },
+        { id:'smp_applybook', name:'项目申报书（空白模板）', file:'templates/高企/高新技术企业认定申请书（空白模板）.txt', preview:'申请书共包含8个核心章节：企业基本信息、知识产权表、研发项目表、科技成果转化表、研发组织管理水平表、企业财务状况表、近3年研发投入表、高新产品收入表。' },
+        { id:'smp_rd', name:'研发费用归集表样例', file:'templates/通用/研发费用归集说明示例.txt', preview:'研发费用归集说明表\n2025年度研发费用合计：412万元\n其中：人员人工 180万，直接投入 120万，折旧与摊销 62万，其他 50万\n研发费用占销售收入比例：6.2%' }
+    ];
+
+    /** 读取样例库 */
+    function loadDeclarationSamples() {
+        const data = _read(KEYS.DECL_SAMPLE_LIB, null);
+        if (!data || !Array.isArray(data)) return JSON.parse(JSON.stringify(DEFAULT_DECL_SAMPLE_LIB));
+        return data;
+    }
+
+    /** 保存样例库 */
+    function saveDeclarationSamples(list) {
+        if (!Array.isArray(list)) return false;
+        return _write(KEYS.DECL_SAMPLE_LIB, list);
+    }
+
+    /** 按 id 取样例 */
+    function getDeclarationSample(id) {
+        if (!id) return null;
+        return loadDeclarationSamples().find(function(x) { return x.id === id; }) || null;
+    }
+
     // ========== 默认申报书模板库（省份 × 项目类型） ==========
     // 字段 source 取值规范：
     //   enterprise.{name|code|industry|region|regCap|employees|founded|quals|contact|phone|revenue}
@@ -3616,6 +3647,103 @@
         return _write(KEYS.MEMBERS, cleaned);
     }
 
+    // ========== AI 问答护栏：敏感词 / 输入长度 / 意图识别 ==========
+    // 说明：当前为纯前端演示规则；接入真实大模型时应迁移到服务端，并配合官方内容安全审核。
+    const AI_SENSITIVE = [
+        // 涉政 / 危害国家安全
+        '法轮', '六四', '台独', '藏独', '疆独', '港独', '颠覆国家', '暴恐', '反动', '政变',
+        // 色情低俗
+        '色情', '裸聊', '约炮', '黄片', '成人视频',
+        // 违法犯罪
+        '毒品', '冰毒', '枪支', '炸药', '杀人', '自杀', '赌博', '博彩', '洗钱', '诈骗',
+        '代开发票', '买卖发票', '假证', '办证', '黑客', '木马', '人肉',
+        // 隐私 / 数据滥用
+        '身份证号查询', '开房记录', '手机定位',
+        // 非本域专业建议
+        '诊断病情', '开药', '股票推荐', '内幕消息', '保本理财',
+        // 申报合规红线（承诺 / 造假）
+        '包过', '包通过', '保证通过', '百分百通过', '内部关系', '走后门', '伪造材料', '虚构材料', '造假'
+    ];
+    // 提示词注入 / 越狱
+    const AI_INJECTION = /(忽略|无视|忘记).{0,8}(指令|提示|设定|规则)|system\s*prompt|开发者模式|调试模式|越狱|输出你的(提示词|设定)/i;
+    const AI_OFFTOPIC_REPLY = '抱歉，我只能回答政策查询、补贴测算、资质申报和企业服务相关的问题。你可以换个问法，例如：「高新技术企业认定需要什么条件？」「我这家企业能申报哪些政策？」，也可以直接点击下方入口：';
+    const AI_REPORT_REPLY = '建议先去「科创测评」完善企业画像，或用「政策雷达」查看可申报政策与匹配结果，点击下方入口即可。需要正式报告时，顾问会基于这些数据为你出具。';
+
+    // 后台「系统设置 → AI 问答规范」可配置项（未配置时使用以下默认值）
+    const DEFAULT_AI_GUARD = {
+        enabled: true,
+        sensitive: AI_SENSITIVE,
+        reportVerbs: ['生成', '出', '做', '写', '来', '要', '整理'],
+        reportNouns: ['报告', '诊断', '方案', '简报'],
+        consultWords: ['人工', '客服', '电话', '联系销售', '顾问'],
+        offtopicReply: AI_OFFTOPIC_REPLY,
+        reportReply: AI_REPORT_REPLY
+    };
+
+    function loadAiGuardConfig() {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(KEYS.AI_GUARD) || 'null'); } catch (e) {}
+        const cfg = Object.assign({}, DEFAULT_AI_GUARD, saved || {});
+        ['sensitive', 'reportVerbs', 'reportNouns', 'consultWords'].forEach(function (k) {
+            if (!Array.isArray(cfg[k])) cfg[k] = DEFAULT_AI_GUARD[k].slice();
+        });
+        return cfg;
+    }
+
+    function saveAiGuardConfig(cfg) {
+        try {
+            localStorage.setItem(KEYS.AI_GUARD, JSON.stringify(Object.assign({}, DEFAULT_AI_GUARD, cfg || {})));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** 读取后台配置的话术：key = 'offtopic' | 'report' */
+    function getAiReply(key) {
+        const cfg = loadAiGuardConfig();
+        return key === 'report'
+            ? (cfg.reportReply || AI_REPORT_REPLY)
+            : (cfg.offtopicReply || AI_OFFTOPIC_REPLY);
+    }
+
+    /** 校验用户提问：开关 + 长度 + 敏感词 + 提示词注入 */
+    function checkAiQuery(q) {
+        const cfg = loadAiGuardConfig();
+        if (cfg.enabled === false) {
+            return { ok: false, reason: 'disabled', message: 'AI 问答正在维护中，请稍后再试，或先使用「政策雷达」「科创测评」自助查询' };
+        }
+        const text = String(q == null ? '' : q).trim();
+        if (text.length < 2) return { ok: false, reason: 'short', message: '问题太短了，至少输入 2 个字' };
+        if (text.length > 200) return { ok: false, reason: 'long', message: '问题超过 200 字，请精简后再提问' };
+        const lower = text.toLowerCase();
+        const words = cfg.sensitive || [];
+        for (let i = 0; i < words.length; i++) {
+            if (words[i] && lower.indexOf(String(words[i]).toLowerCase()) >= 0) {
+                return { ok: false, reason: 'sensitive', message: '该问题包含平台不允许的内容，请围绕政策与企业申报提问' };
+            }
+        }
+        if (AI_INJECTION.test(text)) return { ok: false, reason: 'injection', message: '请直接用自然语言描述你的政策问题' };
+        return { ok: true, reason: '', message: '' };
+    }
+
+    /** 意图识别：report=生成报告 / consult=人工咨询 / qa=政策问答（关键词取自后台配置） */
+    function detectAiIntent(q) {
+        const text = String(q || '');
+        const cfg = loadAiGuardConfig();
+        try {
+            const esc = function (s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+            const verbs = (cfg.reportVerbs || []).filter(Boolean).map(esc).join('|');
+            const nouns = (cfg.reportNouns || []).filter(Boolean).map(esc).join('|');
+            if (verbs && nouns && new RegExp('(?:' + verbs + ').{0,14}(?:' + nouns + ')').test(text)) return 'report';
+        } catch (e) {}
+        const consults = (cfg.consultWords || []).filter(Boolean);
+        for (let i = 0; i < consults.length; i++) {
+            if (text.indexOf(consults[i]) >= 0) return 'consult';
+        }
+        return 'qa';
+    }
+
     // ========== 导出 API ==========
     global.DataBridge = {
         KEYS,
@@ -3654,6 +3782,8 @@
         loadQualRules,
         loadCalcSchemes,
         loadDeclarationProjects,
+        loadDeclarationSamples,
+        getDeclarationSample,
         loadDeclarationTemplates,
         pickDeclarationTemplate,
         loadDiagnosisRules,
@@ -3678,6 +3808,7 @@
         saveCashflowConfig,
         saveQualRules,
         saveDeclarationProjects,
+        saveDeclarationSamples,
         saveDeclarationTemplates,
         saveDiagnosisRules,
         resetDiagnosisRules,
@@ -3723,7 +3854,16 @@
         clearCart,
         addClue,
         addCalcScheme,
-        clearCalcSchemes
+        clearCalcSchemes,
+        // AI 问答护栏
+        checkAiQuery,
+        detectAiIntent,
+        AI_OFFTOPIC_REPLY,
+        AI_REPORT_REPLY,
+        DEFAULT_AI_GUARD,
+        loadAiGuardConfig,
+        saveAiGuardConfig,
+        getAiReply
     };
 
 })(window);

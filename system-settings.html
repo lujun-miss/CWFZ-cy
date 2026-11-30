@@ -40,6 +40,9 @@
         
         .sub-nav-item.active { color: #7c3aed; font-weight: 700; }
         .sub-nav-item.active:before { content: ""; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 5px; height: 5px; background: #8b5cf6; border-radius: 50%; }
+        /* 设置页左侧子导航：一次只展示一个面板 */
+        .setting-panel { display: none; }
+        .setting-panel.active { display: block; }
         
         .input-focus:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139,92,246,0.1); }
         
@@ -66,9 +69,20 @@
 <body class="bg-slate-50 p-6">
 
     <!-- 主体内容 -->
-    <div>
+    <div class="flex items-start gap-5">
+            <!-- 左侧子导航 -->
+            <aside class="w-52 flex-shrink-0 bg-white rounded-[20px] border border-slate-100 shadow-sm p-3 sticky top-6">
+                <p class="px-3 pb-2 pt-1 text-[11px] font-bold text-slate-400 tracking-wide">系统设置</p>
+                <button onclick="switchSettingPanel('panel-service-contact', this)" data-panel="panel-service-contact" class="nav-item active w-full text-left px-4 py-2.5 rounded-lg text-sm font-bold text-slate-600 mb-1">
+                    <i class="fa fa-headphones mr-2 text-purple-500"></i>客服与咨询配置
+                </button>
+                <button onclick="switchSettingPanel('panel-ai-guard', this)" data-panel="panel-ai-guard" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm font-bold text-slate-600 mb-1">
+                    <i class="fa fa-shield mr-2 text-purple-500"></i>AI 问答规范
+                </button>
+            </aside>
+            <div class="flex-1 min-w-0">
             <!-- ========== 面板：客服与咨询 ========== -->
-            <div id="panel-service-contact" class="setting-panel">
+            <div id="panel-service-contact" class="setting-panel active">
                 <div class="bg-white rounded-[20px] border border-slate-100 shadow-sm overflow-hidden mb-5">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div>
@@ -148,6 +162,64 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ========== 面板：AI 问答规范 ========== -->
+            <div id="panel-ai-guard" class="setting-panel">
+                <div class="bg-white rounded-[20px] border border-slate-100 shadow-sm overflow-hidden mb-5">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-black text-slate-800 flex items-center text-base">
+                                <i class="fa fa-shield text-purple-600 mr-2"></i>AI 问答规范
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-1">前台智能搜索 / 智能问答的敏感词、意图与话术，保存后前台刷新即时生效</p>
+                        </div>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input id="agEnabled" type="checkbox" class="w-4 h-4 accent-purple-600">
+                            <span class="text-xs font-bold text-slate-600">启用 AI 问答</span>
+                        </label>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">敏感词库 <span class="text-slate-400 font-normal text-xs">（逗号或换行分隔，命中任一词即拒答）</span></label>
+                            <textarea id="agSensitive" rows="4" placeholder="如：代开发票、假证、包过、伪造材料" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all"></textarea>
+                            <p class="text-[11px] text-slate-400 mt-1.5">建议按涉政、色情、违法犯罪、隐私滥用、非本域专业建议、申报合规红线分组维护</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">报告类动词 <span class="text-slate-400 font-normal text-xs">（意图识别）</span></label>
+                            <textarea id="agReportVerbs" rows="2" placeholder="生成、出、做、写、来、要、整理" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all"></textarea>
+                            <p class="text-[11px] text-slate-400 mt-1.5">与右侧「报告类对象」组合命中时，判定为生成报告意图</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">报告类对象</label>
+                            <textarea id="agReportNouns" rows="2" placeholder="报告、诊断、方案、简报" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all"></textarea>
+                            <p class="text-[11px] text-slate-400 mt-1.5">命中后引导「科创测评」「政策雷达」，不进入报告流程</p>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">人工咨询关键词</label>
+                            <input id="agConsultWords" type="text" placeholder="人工、客服、电话、联系销售、顾问" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all">
+                            <p class="text-[11px] text-slate-400 mt-1.5">命中后转在线顾问 / 留资</p>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">无关问题兜底话术</label>
+                            <textarea id="agOfftopicReply" rows="2" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all"></textarea>
+                            <p class="text-[11px] text-slate-400 mt-1.5">问题不在政策 / 申报 / 企业服务范围时回复，并展示政策雷达 / 科创测评入口</p>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">报告引导话术</label>
+                            <textarea id="agReportReply" rows="2" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm input-focus transition-all"></textarea>
+                            <p class="text-[11px] text-slate-400 mt-1.5">命中生成报告意图时的回复，按钮为「去科创测评」「去政策雷达」</p>
+                        </div>
+                    </div>
+                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-[11px] text-slate-400"><i class="fa fa-info-circle mr-1"></i>关闭「启用 AI 问答」后，前台搜索将提示维护中</span>
+                        <div class="flex items-center space-x-3">
+                            <button onclick="resetAiGuard()" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-100 transition-all">恢复默认</button>
+                            <button onclick="saveAiGuardConfigForm()" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition-all"><i class="fa fa-save mr-1.5"></i>保存配置</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
     </div>
     
     <!-- Toast 提示 -->
@@ -167,7 +239,25 @@
         document.addEventListener('DOMContentLoaded', () => {
             // 加载客服与咨询配置
             loadServiceContactForm();
+            // 加载 AI 问答规范
+            loadAiGuardForm();
+            // 支持 ?panel=ai-guard 直接打开对应面板（如后台导航跳转）
+            const pm = /[?&]panel=([^&]+)/.exec(location.search);
+            if (pm) {
+                const pid = decodeURIComponent(pm[1]) === 'ai-guard' ? 'panel-ai-guard' : 'panel-service-contact';
+                switchSettingPanel(pid, document.querySelector('aside .nav-item[data-panel="' + pid + '"]'));
+            }
         });
+
+        // 切换设置面板
+        function switchSettingPanel(id, btn) {
+            document.querySelectorAll('.setting-panel').forEach(function (p) {
+                p.classList.toggle('active', p.id === id);
+            });
+            document.querySelectorAll('aside .nav-item').forEach(function (b) {
+                b.classList.toggle('active', b === btn);
+            });
+        }
 
         // ===== 客服与咨询配置 =====
         function renderConsultTypeFields() {
@@ -245,6 +335,54 @@
                 DataBridge.saveServiceContact(DataBridge.DEFAULT_SERVICE_CONTACT);
             }
             loadServiceContactForm();
+        }
+
+        // ===== AI 问答规范 =====
+        function agListToText(arr) { return (arr || []).join('、'); }
+        function agTextToList(str) {
+            return String(str || '').split(/[、,，;；\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
+        }
+        function loadAiGuardForm() {
+            if (!window.DataBridge || !DataBridge.loadAiGuardConfig) return;
+            const cfg = DataBridge.loadAiGuardConfig();
+            document.getElementById('agEnabled').checked = cfg.enabled !== false;
+            document.getElementById('agSensitive').value = agListToText(cfg.sensitive);
+            document.getElementById('agReportVerbs').value = agListToText(cfg.reportVerbs);
+            document.getElementById('agReportNouns').value = agListToText(cfg.reportNouns);
+            document.getElementById('agConsultWords').value = agListToText(cfg.consultWords);
+            document.getElementById('agOfftopicReply').value = cfg.offtopicReply || '';
+            document.getElementById('agReportReply').value = cfg.reportReply || '';
+        }
+        function saveAiGuardConfigForm() {
+            if (!window.DataBridge || !DataBridge.saveAiGuardConfig) {
+                alert('数据层未加载，无法保存');
+                return;
+            }
+            const cfg = {
+                enabled: document.getElementById('agEnabled').checked,
+                sensitive: agTextToList(document.getElementById('agSensitive').value),
+                reportVerbs: agTextToList(document.getElementById('agReportVerbs').value),
+                reportNouns: agTextToList(document.getElementById('agReportNouns').value),
+                consultWords: agTextToList(document.getElementById('agConsultWords').value),
+                offtopicReply: document.getElementById('agOfftopicReply').value.trim(),
+                reportReply: document.getElementById('agReportReply').value.trim()
+            };
+            if (!cfg.sensitive.length) {
+                if (!confirm('敏感词库为空，前台将不拦截任何内容。\n\n是否仍然保存？')) return;
+            }
+            if (DataBridge.saveAiGuardConfig(cfg)) {
+                loadAiGuardForm();
+                alert('✅ AI 问答规范已保存\n\n前台智能搜索 / 智能问答刷新后即时生效');
+            } else {
+                alert('保存失败，请重试');
+            }
+        }
+        function resetAiGuard() {
+            if (!confirm('确定恢复为默认 AI 问答规范吗？')) return;
+            if (window.DataBridge && DataBridge.saveAiGuardConfig) {
+                DataBridge.saveAiGuardConfig(DataBridge.DEFAULT_AI_GUARD);
+            }
+            loadAiGuardForm();
         }
     </script>
 </body>

@@ -24,6 +24,7 @@
         .focus\:ring-brand-500:focus { --tw-ring-color: var(--brand-500); }
         /* 追踪弹层 */
         .trace-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .trace-mask.hidden { display: none; }
         .trace-card { width: 400px; max-width: 100%; background: #fff; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.2); overflow: hidden; }
         /* 二维码占位（与 H5 同款图案） */
         .qr { width: 132px; height: 132px; margin: 0 auto; border-radius: 10px; border: 1px solid #e2e8f0; padding: 8px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; background: #fff; }
@@ -92,7 +93,7 @@
                         <option value="站内推送">站内推送</option>
                         <option value="外链">外链</option>
                     </select>
-                    <button onclick="gotoReportMgr()" class="px-3 py-1.5 border border-brand-600 text-brand-600 rounded-md text-xs hover:bg-brand-50 font-bold"><i class="fa fa-plus mr-1"></i>发起分享</button>
+                    <button onclick="gotoShareEntry()" class="px-3 py-1.5 border border-brand-600 text-brand-600 rounded-md text-xs hover:bg-brand-50 font-bold"><i class="fa fa-plus mr-1"></i><span id="shareEntryLabel">发起报告分享</span></button>
                 </div>
             </div>
             <div class="overflow-x-auto scrollbar-thin">
@@ -100,7 +101,7 @@
                     <thead>
                         <tr class="bg-gray-50 text-gray-500 text-left">
                             <th class="px-6 py-3 font-medium">分享对象</th>
-                            <th class="px-6 py-3 font-medium">分享内容</th>
+                            <th id="tableHeadContent" class="px-6 py-3 font-medium">分享内容</th>
                             <th class="px-6 py-3 font-medium">分享渠道</th>
                             <th class="px-6 py-3 font-medium">打开状态</th>
                             <th class="px-6 py-3 font-medium text-right">操作</th>
@@ -137,6 +138,72 @@
         </div>
     </div>
 
+    <!-- 分享详情弹层（站内推送） -->
+    <div class="trace-mask hidden" id="detailMask" onclick="if(event.target===this)closeShareDetail()">
+        <div class="trace-card" style="width:760px;max-height:86vh;display:flex;flex-direction:column;">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+                <div>
+                    <h2 class="font-semibold text-gray-800">分享详情</h2>
+                    <p class="text-xs text-gray-400 mt-0.5" id="detailSub"></p>
+                </div>
+                <button onclick="closeShareDetail()" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times"></i></button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto scroll-thin">
+                <div class="px-5 py-3" id="detailBody"></div>
+                <div class="px-5 pb-4" id="detailContent"></div>
+            </div>
+            <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-between flex-shrink-0">
+                <span class="text-[11px] text-gray-400"><i class="fa fa-info-circle mr-1"></i>运营预览不记入客户浏览数据</span>
+                <div class="flex items-center gap-2">
+                    <button id="detailToggleBtn" onclick="toggleShareContent()" class="px-4 py-2 border border-brand-600 text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50"><i class="fa fa-file-text-o mr-1"></i>查看完整报告</button>
+                    <button onclick="closeShareDetail()" class="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-bold hover:bg-brand-700">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发起政策分享弹层 -->
+    <div class="trace-mask hidden" id="sharePolicyMask" onclick="if(event.target===this)closePolicyShare()">
+        <div class="trace-card" style="max-height:90vh;display:flex;flex-direction:column;">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h2 class="font-semibold text-gray-800">发起政策分享</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">选择政策与客户，推送后可在列表追踪打开情况</p>
+                </div>
+                <button onclick="closePolicyShare()" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times"></i></button>
+            </div>
+            <div class="p-5 space-y-3" style="overflow-y:auto;">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">分享政策</label>
+                    <div class="relative mb-2">
+                        <i class="fa fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                        <input id="spPolicySearch" type="text" placeholder="搜索政策名称 / 地区" class="w-full pl-7 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500" oninput="renderSpPolicyOptions(this.value)">
+                    </div>
+                    <select id="spPolicy" size="6" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">分享客户</label>
+                    <div class="relative mb-2">
+                        <i class="fa fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                        <input id="spCustomerSearch" type="text" placeholder="搜索客户名称 / 联系人 / 手机号" class="w-full pl-7 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500" oninput="renderSpCustomerOptions(this.value)">
+                    </div>
+                    <select id="spCustomer" size="6" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1.5">分享渠道</label>
+                    <div class="flex gap-4 text-xs text-gray-600">
+                        <label class="flex items-center gap-1.5"><input type="radio" name="spChannel" value="站内推送" checked class="accent-brand-600">站内推送（客户在会员中心查看）</label>
+                        <label class="flex items-center gap-1.5"><input type="radio" name="spChannel" value="外链" class="accent-brand-600">外链（生成追踪链接/二维码）</label>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-gray-100 flex justify-end gap-2 shrink-0">
+                <button onclick="closePolicyShare()" class="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50">取消</button>
+                <button onclick="submitPolicyShare()" class="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-bold hover:bg-brand-700"><i class="fa fa-paper-plane mr-1"></i>确认分享</button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast" id="toast"></div>
 
     <script src="data-bridge.js"></script>
@@ -145,6 +212,8 @@
         var FLAT_REPORT = [];
         var FLAT_POLICY = [];
         var traceUrlValue = '';
+        var DETAIL_ROWS = null;
+        var DETAIL_EXPANDED = false;
         var QR_CELLS = [1,1,1,0,1,1,1,0,1, 1,0,1,1,0,1,1,1,0, 1,1,1,0,1,1,1,0,1, 0,1,0,1,1,0,1,1,0, 1,0,1,0,1,0,1,0,1, 1,1,0,1,0,1,1,0,1, 1,0,1,1,1,0,1,1,1, 0,1,1,0,1,1,0,1,0, 1,1,1,0,1,1,1,0,1];
 
         function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -156,9 +225,113 @@
             clearTimeout(el._t);
             el._t = setTimeout(function() { el.classList.remove('show'); }, 2200);
         }
-        function gotoReportMgr() {
-            if (parent && parent.window && parent.window.switchPage) parent.window.switchPage('sales-report.html', null);
-            else window.location.href = 'sales-report.html';
+        function gotoShareEntry() {
+            if (activeTab === 'policy') { openPolicyShare(); return; }
+            var url = 'sales-report.html';
+            try {
+                if (parent && parent !== window && parent.window && typeof parent.window.switchPage === 'function') {
+                    parent.window.switchPage(url, null);
+                    return;
+                }
+            } catch (e) {}
+            window.location.href = url;
+        }
+
+        // 发起政策分享：选政策 + 选客户 + 选渠道（支持模糊搜索）
+        var SP_POLICIES = [];
+        var SP_CUSTOMERS = [];
+
+        // 多关键词（空格分隔）全部命中才显示
+        function matchKw(text, kw) {
+            if (!kw || !String(kw).trim()) return true;
+            var t = String(text || '').toLowerCase();
+            var ks = String(kw).toLowerCase().trim().split(/\s+/).filter(Boolean);
+            for (var i = 0; i < ks.length; i++) if (t.indexOf(ks[i]) < 0) return false;
+            return true;
+        }
+        function renderSpPolicyOptions(kw) {
+            var sel = document.getElementById('spPolicy');
+            var prev = sel.value;
+            var rows = SP_POLICIES.filter(function(x) { return matchKw(x.key, kw); });
+            sel.innerHTML = rows.length
+                ? rows.map(function(x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('')
+                : '<option value="" disabled>无匹配政策</option>';
+            if (rows.length && prev && rows.some(function(x) { return x.id === prev; })) sel.value = prev;
+        }
+        function renderSpCustomerOptions(kw) {
+            var sel = document.getElementById('spCustomer');
+            var prev = sel.value;
+            var rows = SP_CUSTOMERS.filter(function(x) { return matchKw(x.key, kw); });
+            sel.innerHTML = rows.length
+                ? rows.map(function(x) { return '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>'; }).join('')
+                : '<option value="" disabled>无匹配客户</option>';
+            if (rows.length && prev && rows.some(function(x) { return x.id === prev; })) sel.value = prev;
+        }
+
+        function openPolicyShare() {
+            var lib = [];
+            try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
+            SP_POLICIES = lib.map(function(p) {
+                var rg = p.region || {};
+                var region = [rg.province, rg.city, rg.district].filter(Boolean).join('/') || '全国';
+                var label = (p.name || '未命名政策') + '（' + region + '）';
+                return { id: p.id, label: label, key: label };
+            });
+            var custs = [];
+            try { custs = DataBridge.loadCustomers() || []; } catch (e) {}
+            SP_CUSTOMERS = custs.map(function(c) {
+                var who = c.contact || c.realName || '—';
+                var label = (c.name || c.realName || '未命名') + ' · ' + who + (c.phone ? ' ' + c.phone : '');
+                return { id: c.id, label: label, key: label };
+            });
+            document.getElementById('spPolicySearch').value = '';
+            document.getElementById('spCustomerSearch').value = '';
+            renderSpPolicyOptions('');
+            renderSpCustomerOptions('');
+            document.getElementById('sharePolicyMask').classList.remove('hidden');
+        }
+        function closePolicyShare() {
+            document.getElementById('sharePolicyMask').classList.add('hidden');
+        }
+        function submitPolicyShare() {
+            var pid = document.getElementById('spPolicy').value;
+            var cid = document.getElementById('spCustomer').value;
+            if (!pid) { toast('请先选择要分享的政策'); return; }
+            if (!cid) { toast('请先选择分享客户'); return; }
+            var lib = [];
+            try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
+            var policy = lib.find(function(p) { return p.id === pid; });
+            if (!policy) { toast('未找到该政策'); return; }
+            var custs = [];
+            try { custs = DataBridge.loadCustomers() || []; } catch (e) {}
+            var cust = custs.find(function(c) { return c.id === cid; });
+            if (!cust) { toast('未找到该客户'); return; }
+            var channelEl = document.querySelector('input[name="spChannel"]:checked');
+            var channel = channelEl ? channelEl.value : '站内推送';
+            var now = new Date();
+            var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+            var createdAt = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+            var batchName = (policy.batches && policy.batches[0] && policy.batches[0].name) || '';
+            var shares = [];
+            try { shares = DataBridge.loadPolicyShares() || []; } catch (e) {}
+            var rec = {
+                shareId: 'P' + Date.now().toString(36).toUpperCase(),
+                policyId: policy.id,
+                policyName: policy.name,
+                batchName: batchName,
+                toName: cust.contact || cust.realName || cust.name || '（匿名访问）',
+                toPhone: cust.phone || '',
+                channel: channel,
+                createdAt: createdAt,
+                converted: false,
+                views: []
+            };
+            shares.unshift(rec);
+            try { DataBridge.savePolicyShares(shares); } catch (e) {}
+            closePolicyShare();
+            if (activeTab !== 'policy') switchTab('policy'); else refresh();
+            toast('已分享《' + policy.name + '》给 ' + rec.toName + '（' + channel + '）');
+            setTimeout(function() { openShareDetail(rec.shareId); }, 300);
         }
         function switchTab(t) {
             activeTab = t;
@@ -167,6 +340,10 @@
             var r = document.getElementById('tabReport'), p = document.getElementById('tabPolicy');
             if (t === 'report') { r.className = on; p.className = off; }
             else { p.className = on; r.className = off; }
+            var lbl = document.getElementById('shareEntryLabel');
+            if (lbl) lbl.textContent = t === 'policy' ? '发起政策分享' : '发起报告分享';
+            var th = document.getElementById('tableHeadContent');
+            if (th) th.textContent = t === 'policy' ? '政策名称' : '分享内容';
             render();
         }
 
@@ -235,9 +412,7 @@
                 var phone = s.toPhone ? ' · ' + esc(s.toPhone) : '';
                 var avatarBg = activeTab === 'report' ? 'bg-brand-100 text-brand-700' : 'bg-amber-100 text-amber-700';
                 var avatarIcon = activeTab === 'report' ? '<i class="fa fa-file-text-o"></i>' : '<i class="fa fa-university"></i>';
-                var op = s.channel === '外链'
-                    ? '<button class="text-indigo-600 hover:text-indigo-700 mr-3" title="查看追踪二维码与链接" onclick="event.stopPropagation();openTrace(' + "'" + s.shareId + "'" + ')"><i class="fa fa-qrcode"></i></button>'
-                    : '<button class="text-violet-600 hover:text-violet-700 mr-3" title="站内推送：客户在会员中心查看" onclick="event.stopPropagation();platformTip()"><i class="fa fa-eye"></i></button>';
+                var op = '<button class="' + (s.channel === '外链' ? 'text-indigo-600 hover:text-indigo-700' : 'text-violet-600 hover:text-violet-700') + ' mr-3" title="查看分享详情" onclick="event.stopPropagation();openShareDetail(' + "'" + s.shareId + "'" + ')"><i class="fa ' + (s.channel === '外链' ? 'fa-qrcode' : 'fa-eye') + '"></i></button>';
                 return '<tr class="hover:bg-brand-50/40 cursor-pointer" onclick="rowClick(' + "'" + s.shareId + "'" + ',' + "'" + s.channel + "'" + ')">' +
                     '<td class="px-6 py-4">' +
                         '<div class="flex items-center gap-3">' +
@@ -263,31 +438,153 @@
             return null;
         }
         function rowClick(sid, channel) {
-            if (channel === '外链') openTrace(sid);
-            else platformTip();
-        }
-        function platformTip() {
-            toast('站内推送：客户在「会员中心 · 我的报告」查看，无需扫码或链接');
+            openShareDetail(sid);
         }
 
-        function openTrace(sid) {
+        // 分享详情（站内推送行点击眼睛 / 点行）
+        function openShareDetail(sid) {
             var s = findShare(sid);
-            if (!s) return;
-            traceUrlValue = s.url;
-            document.getElementById('traceSub').textContent = s.title + ' → ' + s.toName + ' · 外链';
-            document.getElementById('traceUrl').textContent = s.url;
-            document.getElementById('qrBox').innerHTML = QR_CELLS.map(function(c) { return '<i class="' + (c ? '' : 'off') + '"></i>'; }).join('');
-            document.getElementById('traceMask').classList.remove('hidden');
+            if (!s) { toast('未找到该分享记录'); return; }
+            var views = s.views || [];
+            var rows = [
+                ['分享对象', esc(s.toName) + (s.toPhone ? ' · ' + esc(s.toPhone) : '')],
+                ['分享内容', esc(s.title)],
+                ['分享渠道', esc(s.channel)],
+                ['分享时间', esc(s.createdAt || '—')],
+                ['打开状态', views.length ? '已打开 ' + views.length + ' 次（最近 ' + esc(fmtDate(s.lastAt)) + '）' : '未打开'],
+                ['查看方式', s.channel === '外链' ? '客户通过追踪链接免登录打开' : '客户在「会员中心 · 我的报告」查看']
+            ];
+            document.getElementById('detailSub').textContent = s.channel === '外链' ? '外链分享' : '站内推送';
+            var rowsHtml = rows.map(function(r) {
+                return '<div class="flex items-start gap-3 py-2 border-b border-gray-50 last:border-0">'
+                    + '<span class="w-20 flex-shrink-0 text-xs text-gray-400">' + r[0] + '</span>'
+                    + '<span class="flex-1 text-xs text-gray-700 break-all">' + r[1] + '</span></div>';
+            }).join('');
+            if (s.channel === '外链') {
+                rowsHtml += '<div class="mt-3 p-3 bg-gray-50 rounded-xl">'
+                    + '  <div class="flex items-start gap-4">'
+                    + '    <div class="qr" id="detailQr" style="flex-shrink:0"></div>'
+                    + '    <div class="flex-1 min-w-0">'
+                    + '      <p class="text-xs font-bold text-gray-600 mb-1">追踪链接（客户免登录打开）</p>'
+                    + '      <div class="bg-white border border-gray-100 rounded-lg p-2 text-[11px] text-gray-500 break-all mb-2">' + esc(s.url) + '</div>'
+                    + '      <div class="flex gap-2">'
+                    + '        <button onclick="copyShareLink()" class="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-[11px] font-bold hover:bg-brand-700"><i class="fa fa-copy mr-1"></i>复制链接</button>'
+                    + '        <button onclick="window.open(DETAIL_ROWS.url,\'_blank\')" class="px-3 py-1.5 border border-gray-200 text-gray-600 rounded-lg text-[11px] hover:bg-white"><i class="fa fa-external-link mr-1"></i>打开</button>'
+                    + '      </div>'
+                    + '      <p class="text-[10px] text-gray-400 mt-2">二维码为原型占位，对接时替换为真实二维码图</p>'
+                    + '    </div>'
+                    + '  </div>'
+                    + '</div>';
+            }
+            document.getElementById('detailBody').innerHTML = rowsHtml;
+            var qrBox = document.getElementById('detailQr');
+            if (qrBox) qrBox.innerHTML = QR_CELLS.map(function(c) { return '<i class="' + (c ? '' : 'off') + '"></i>'; }).join('');
+            document.getElementById('detailMask').classList.remove('hidden');
+            DETAIL_ROWS = s;
+            DETAIL_EXPANDED = false;
+            var box = document.getElementById('detailContent');
+            if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+            var btn = document.getElementById('detailToggleBtn');
+            if (btn) { btn.innerHTML = '<i class="fa fa-file-text-o mr-1"></i>' + (s.reportId ? '查看完整报告' : '查看政策详情'); }
         }
-        function closeTrace() { document.getElementById('traceMask').classList.add('hidden'); }
-        function copyTrace(open) {
-            if (open) { window.open(traceUrlValue, '_blank'); return; }
+        function closeShareDetail() {
+            document.getElementById('detailMask').classList.add('hidden');
+            DETAIL_ROWS = null;
+            DETAIL_EXPANDED = false;
+        }
+        // 在原弹窗内直接展开分享内容（不跳转 H5）
+        function toggleShareContent() {
+            var s = DETAIL_ROWS;
+            if (!s) return;
+            var box = document.getElementById('detailContent');
+            var btn = document.getElementById('detailToggleBtn');
+            if (!box) return;
+            if (DETAIL_EXPANDED) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                DETAIL_EXPANDED = false;
+                if (btn) btn.innerHTML = '<i class="fa fa-file-text-o mr-1"></i>' + (s.reportId ? '查看完整报告' : '查看政策详情');
+                return;
+            }
+            box.innerHTML = s.reportId ? renderReportInline(s.reportId) : renderPolicyInline(s.policyId);
+            box.classList.remove('hidden');
+            DETAIL_EXPANDED = true;
+            if (btn) btn.innerHTML = '<i class="fa fa-chevron-up mr-1"></i>收起内容';
+        }
+        function renderReportInline(reportId) {
+            var r = null;
             try {
-                navigator.clipboard.writeText(traceUrlValue);
+                var list = DataBridge.loadSalesReports() || [];
+                r = list.find(function(x) { return x.id === reportId; });
+            } catch (e) {}
+            if (!r) return '<div class="px-5 pb-4 text-xs text-gray-400">未找到该报告数据</div>';
+            var c = r.company || {};
+            var d = r.diagnosis || {};
+            var h = '<div class="mx-5 mb-4 border border-gray-100 rounded-xl overflow-hidden">';
+            h += '<div class="px-4 py-3 bg-brand-50/60 border-b border-gray-100"><p class="text-sm font-bold text-gray-800">' + esc(r.title) + '</p>'
+               + '<p class="text-[11px] text-gray-400 mt-0.5">' + esc(r.type || '') + ' · ' + esc(r.createdAt || '') + '</p></div>';
+            h += '<div class="px-4 py-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-gray-600">';
+            [['企业名称', c.name], ['统一社会信用代码', c.code], ['所属行业', c.industry], ['所在地区', c.region],
+             ['联系人', (c.contact || '') + (c.phone ? ' / ' + c.phone : '')], ['员工人数', c.employees ? c.employees + ' 人' : ''],
+             ['年营收', c.revenue ? c.revenue + ' 万元' : ''], ['现有资质', (c.quals || []).join('、')]].forEach(function(kv) {
+                if (!kv[1]) return;
+                h += '<div><span class="text-gray-400">' + kv[0] + '：</span>' + esc(kv[1]) + '</div>';
+            });
+            h += '</div>';
+            if (d.avg) {
+                h += '<div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-600"><span class="text-gray-400">科创测评：</span><b>' + d.avg + ' 分</b>（' + esc(d.grade || '') + ' 级）'
+                   + ((d.weak || []).length ? '<div class="mt-1 text-gray-500">短板：' + d.weak.map(esc).join('；') + '</div>' : '') + '</div>';
+            }
+            if ((r.policies || []).length) {
+                h += '<div class="px-4 py-3 border-t border-gray-100"><p class="text-xs font-bold text-gray-700 mb-1.5">政策匹配结果</p><div class="space-y-1">'
+                   + r.policies.map(function(p) {
+                        var tone = p.level === '高匹配' ? 'text-emerald-600 bg-emerald-50' : (p.level === '中匹配' ? 'text-amber-600 bg-amber-50' : 'text-gray-400 bg-gray-100');
+                        return '<div class="flex items-center gap-2 text-xs"><span class="flex-1 text-gray-700">' + esc(p.title) + '</span>'
+                            + '<span class="text-gray-500">' + esc(p.benefit || '') + '</span>'
+                            + '<span class="px-1.5 py-0.5 rounded ' + tone + '">' + esc(p.level || '') + (p.match != null ? ' ' + p.match + '%' : '') + '</span></div>';
+                     }).join('') + '</div></div>';
+            }
+            if (r.summary) h += '<div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-600 leading-relaxed"><p class="font-bold text-gray-700 mb-1">分析摘要</p>' + esc(r.summary) + '</div>';
+            if (r.advice) h += '<div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-600 leading-relaxed whitespace-pre-wrap"><p class="font-bold text-gray-700 mb-1">申报建议</p>' + esc(r.advice) + '</div>';
+            h += '</div>';
+            return h;
+        }
+        function renderPolicyInline(policyId) {
+            var p = null;
+            try {
+                var list = DataBridge.loadPolicyLibrary() || [];
+                p = list.find(function(x) { return x.id === policyId; });
+            } catch (e) {}
+            if (!p) return '<div class="px-5 pb-4 text-xs text-gray-400">未找到该政策数据</div>';
+            var rg = p.region || {};
+            var region = [rg.province, rg.city, rg.district].filter(Boolean).join(' / ') || '全国';
+            var h = '<div class="mx-5 mb-4 border border-gray-100 rounded-xl overflow-hidden">';
+            h += '<div class="px-4 py-3 bg-amber-50/60 border-b border-gray-100"><p class="text-sm font-bold text-gray-800">' + esc(p.name) + '</p>'
+               + '<p class="text-[11px] text-gray-400 mt-0.5">' + esc(p.dept || '') + ' · ' + esc(region) + '</p></div>';
+            h += '<div class="px-4 py-3 space-y-2 text-xs text-gray-600">';
+            if ((p.conditions || []).length) {
+                h += '<div><p class="font-bold text-gray-700 mb-1">申报条件</p><ul class="list-disc pl-4 space-y-0.5">'
+                   + p.conditions.map(function(c) { return '<li>' + esc(typeof c === 'string' ? c : (c.text || '')) + '</li>'; }).join('') + '</ul></div>';
+            }
+            if ((p.batches || []).length) {
+                h += '<div><p class="font-bold text-gray-700 mb-1">申报批次</p>'
+                   + p.batches.map(function(b) { return '<div class="text-gray-500">' + esc(b.name || '') + '：' + esc(b.start || '') + ' 至 ' + esc(b.end || '') + '</div>'; }).join('') + '</div>';
+            }
+            var desc = p.summary || p.content || p.desc || '';
+            if (desc) h += '<div><p class="font-bold text-gray-700 mb-1">政策简介</p><div class="leading-relaxed whitespace-pre-wrap">' + esc(String(desc).substring(0, 1200)) + '</div></div>';
+            h += '</div></div>';
+            return h;
+        }
+
+        function copyShareLink() {
+            var s = DETAIL_ROWS;
+            if (!s || !s.url) return;
+            try {
+                navigator.clipboard.writeText(s.url);
                 toast('追踪链接已复制');
             } catch (e) {
                 var ta = document.createElement('textarea');
-                ta.value = traceUrlValue; document.body.appendChild(ta); ta.select();
+                ta.value = s.url; document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); toast('追踪链接已复制'); } catch (e2) { toast('复制失败，请手动选择链接'); }
                 document.body.removeChild(ta);
             }
@@ -303,7 +600,7 @@
             var pshares = DataBridge.loadPolicyShares ? DataBridge.loadPolicyShares() : [];
             pshares = pshares.filter(function(s) { return s.shareId !== sid; });
             if (DataBridge.savePolicyShares) DataBridge.savePolicyShares(pshares);
-            closeTrace();
+            closeShareDetail();
             refresh();
         }
 

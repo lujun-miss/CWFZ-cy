@@ -25,6 +25,9 @@
         @keyframes thinkBounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
         input:focus { outline: none; }
         .chat-input-box:focus-within { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.12); }
+        /* 转人工：在线咨询聊天窗 */
+        .cc-panel { position: fixed; right: 24px; bottom: 24px; width: 360px; height: 480px; max-height: 70vh; z-index: 90; background: #fff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 20px 50px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; }
+        .cc-panel.hidden { display: none; }
     </style>
     <script>
         // 演示模式：未登录时自动注入演示账号，避免 iframe 并行加载时跳转中断
@@ -114,7 +117,7 @@
                 <div class="max-w-3xl" style="margin:0 auto;">
                     <div class="chat-input-box flex items-center bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-1.5 transition-all">
                         <i class="fa fa-comments-o text-indigo-400 text-base mr-3"></i>
-                        <input id="chatInput" type="text" class="flex-1 py-3 text-sm text-slate-700 bg-transparent" placeholder="继续追问，或输入新的政策问题..."
+                        <input id="chatInput" type="text" maxlength="200" class="flex-1 py-3 text-sm text-slate-700 bg-transparent" placeholder="继续追问，或输入新的政策问题..."
                             onkeydown="if(event.key==='Enter')sendChat()">
                         <button onclick="sendChat()" class="ml-3 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 transition-all flex-shrink-0">
                             <i class="fa fa-send mr-1"></i>发送
@@ -149,6 +152,23 @@
                 <button onclick="copyPolicyLink()" class="px-3 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition-all"><i class="fa fa-link mr-1"></i>复制原文链接</button>
                 <button onclick="closePolicyDetail()" class="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl hover:opacity-90 transition-all">关闭</button>
             </div>
+        </div>
+    </div>
+
+    <!-- 转人工：在线咨询聊天窗（消息写入 DataBridge，销售端 H5 消息中心可查看并回复） -->
+    <div id="consultChat" class="cc-panel hidden">
+        <div class="flex items-center gap-2.5 px-4 py-3 text-white flex-shrink-0" style="background:linear-gradient(120deg,#4f46e5,#7c3aed);">
+            <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-black text-xs">张</div>
+            <div class="flex-1">
+                <p class="text-xs font-black leading-none">张销售 · 专属顾问</p>
+                <p class="text-[9px] opacity-80 mt-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-green-300 mr-1"></span>在线 · 平均 1 分钟内回复</p>
+            </div>
+            <button onclick="closeConsultChat()" class="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center"><i class="fa fa-times text-xs"></i></button>
+        </div>
+        <div id="ccBody" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5" style="background:#f8fafc;"></div>
+        <div class="flex items-center gap-2 px-3 py-2.5 border-t border-slate-100 bg-white flex-shrink-0">
+            <input id="ccInput" type="text" maxlength="200" placeholder="输入您的问题…" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-400" onkeydown="if(event.key==='Enter')sendConsultChat()">
+            <button onclick="sendConsultChat()" class="px-3.5 py-2 rounded-xl text-xs font-black text-white flex-shrink-0 bg-gradient-to-r from-indigo-500 to-purple-600">发送</button>
         </div>
     </div>
 
@@ -245,8 +265,14 @@
               .sort(function(a, b){ return b.score - a.score; })
               .slice(0, 3).map(function(x){ return x.p; });
         }
-        function detectTopic(q) {
-            if (q.indexOf('高新技术') >= 0 || q.indexOf('高企') >= 0) return '高新技术企业';
+        // 是否命中平台业务关键词（用于无关问题兜底）
+        function hasPolicyKeyword(q) {
+            var kws = ['高企','高新技术','专精特新','研发','加计','补贴','知识产权','专利','商标','贯标','技改','技术改造','贷款','贴息','成果','所得税','资质','申报','政策','奖补','奖励','认定','测评','诊断','材料','流程','条件','费用','多少钱','截止','批次','窗口','入库','备案','科小','小巨人'];
+            if (kws.some(function(k){ return q.indexOf(k) >= 0; })) return true;
+            var regions = ['成都','绵阳','广东','四川','武侯','高新','涪城','天河','重庆','西安','杭州','武汉','江苏','长沙','深圳','浙江','湖北','湖南','陕西','北京','上海'];
+            return regions.some(function(k){ return q.indexOf(k) >= 0; });
+        }
+        function detectTopic(q) {            if (q.indexOf('高新技术') >= 0 || q.indexOf('高企') >= 0) return '高新技术企业';
             if (q.indexOf('专精特新') >= 0) return '专精特新';
             if (q.indexOf('加计') >= 0) return '研发费用加计扣除';
             if (q.indexOf('研发') >= 0) return '研发投入';
@@ -357,6 +383,19 @@
                     }).join('') + '</div>' +
                 '</div>';
             }
+            // 行动按钮（如「去科创测评」「去政策雷达」）
+            var actHtml = '';
+            if (m.actions && m.actions.length) {
+                actHtml = '<div class="mt-3 flex flex-wrap gap-2">' + m.actions.map(function(a) {
+                    var cls = a.primary
+                        ? 'px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 transition-all'
+                        : 'px-3 py-2 rounded-xl text-xs font-bold text-indigo-600 bg-white border border-indigo-200 hover:bg-indigo-50 transition-all';
+                    var act = a.action === 'consult'
+                        ? 'openConsultChat()'
+                        : 'goPage(\'' + String(a.url || '').replace(/'/g, '%27') + '\')';
+                    return '<button onclick="' + act + '" class="' + cls + '"><i class="fa ' + (a.icon || 'fa-arrow-right') + ' mr-1"></i>' + escapeHtml(a.label || '') + '</button>';
+                }).join('') + '</div>';
+            }
             return '<div class="animate-fade-up flex mb-4">' +
                 '<div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 mr-3 shadow-md"><i class="fa fa-magic text-white text-xs"></i></div>' +
                 '<div class="flex-1" style="min-width:0;">' +
@@ -364,6 +403,7 @@
                         '<div class="flex items-center gap-2 mb-2"><span class="text-xs font-black text-slate-800">策源AI</span><span class="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-bold">AI生成</span><span class="text-[10px] text-slate-400">' + fmtTime(m.time) + '</span></div>' +
                         '<p class="text-sm text-slate-700 leading-relaxed">' + escapeHtml(m.text) + '</p>' +
                         citeHtml +
+                        actHtml +
                     '</div>' +
                 '</div>' +
             '</div>';
@@ -458,6 +498,18 @@
             var input = document.getElementById('chatInput');
             var q = input.value.trim();
             if (!q || answering) return;
+            // ① 输入护栏：长度 / 敏感词 / 提示词注入
+            var chk = { ok: true };
+            try { if (DataBridge.checkAiQuery) chk = DataBridge.checkAiQuery(q); } catch (e) {}
+            if (!chk.ok) {
+                input.value = '';
+                if (!CUR) newSession(true);
+                if (!CUR.msgs.length) CUR.title = '内容受限的提问';
+                CUR.msgs.push({ role:'user', text:q, time:Date.now() });
+                CUR.msgs.push({ role:'ai', text:chk.message, cites:[], time:Date.now() });
+                persistCur(); renderSessionList(); renderMessages();
+                return;
+            }
             input.value = '';
             answering = true;
 
@@ -478,6 +530,50 @@
             CUR.msgs.push({ role:'user', text:q, time:Date.now() });
             renderMessages();
 
+            // ② 意图识别：报告类问题 → 说明报告由后台生成，引导至前台自助模块
+            var intent = 'qa';
+            try { if (DataBridge.detectAiIntent) intent = DataBridge.detectAiIntent(q); } catch (e) {}
+            if (intent === 'report') {
+                var reportMsg = {
+                    role:'ai',
+                    text: (window.DataBridge && DataBridge.getAiReply) ? DataBridge.getAiReply('report') : '建议先去「科创测评」或「政策雷达」自助了解可申报政策与匹配结果。',
+                    cites: [],
+                    actions: [
+                        { label:'去科创测评完善画像', icon:'fa-line-chart', url:'ability-diagnosis.html', primary:true },
+                        { label:'去政策雷达看匹配', icon:'fa-bullseye', url:'policy-radar.html' }
+                    ],
+                    time: Date.now()
+                };
+                setTimeout(function() {
+                    CUR.msgs.push(reportMsg);
+                    persistCur(); renderMessages(); answering = false;
+                }, 600);
+                return;
+            }
+
+            // ②-2 转人工：展示客服电话/服务时间，并提供留资入口
+            if (intent === 'consult') {
+                var sc = null;
+                try { if (window.DataBridge && DataBridge.loadServiceContact) sc = DataBridge.loadServiceContact(); } catch (e) {}
+                var cPhone = (sc && sc.phone) || '400-1787170';
+                var cTime = (sc && sc.workTime) || '工作日 9:00-18:00';
+                var consultMsg = {
+                    role:'ai',
+                    text: '好的，已为你转接在线顾问张销售（服务时间：' + cTime + '，客服电话：' + cPhone + '）。可以直接在聊天窗口里描述问题，顾问平均 1 分钟内回复。',
+                    cites: [],
+                    actions: [
+                        { label:'在线咨询顾问', icon:'fa-comments', action:'consult', primary:true },
+                        { label:'先看政策雷达', icon:'fa-bullseye', url:'policy-radar.html' }
+                    ],
+                    time: Date.now()
+                };
+                setTimeout(function() {
+                    CUR.msgs.push(consultMsg);
+                    persistCur(); renderMessages(); answering = false;
+                }, 600);
+                return;
+            }
+
             // 思考动画
             var listEl = document.getElementById('msgList');
             var thinkId = 'think_' + Date.now();
@@ -493,6 +589,25 @@
             listEl.appendChild(thinkDiv);
             scrollBottom();
 
+            // ③ 无关问题兜底：没有命中政策主题、也没有业务关键词
+            if (!isFollowUp && !topic && !hasPolicyKeyword(q)) {
+                var offtopic = (window.DataBridge && DataBridge.getAiReply) ? DataBridge.getAiReply('offtopic') : '抱歉，我只能回答政策与企业申报相关的问题。';
+                setTimeout(function() {
+                    typeInto(document.getElementById(thinkId + '_text'), offtopic, function() {
+                        CUR.msgs.push({
+                            role:'ai', text:offtopic, cites:[],
+                            actions: [
+                                { label:'去政策雷达看匹配', icon:'fa-bullseye', url:'policy-radar.html', primary:true },
+                                { label:'去科创测评看差距', icon:'fa-line-chart', url:'ability-diagnosis.html' }
+                            ],
+                            time: Date.now()
+                        });
+                        persistCur(); renderMessages(); answering = false;
+                    });
+                }, 900);
+                return;
+            }
+
             var matched = matchPolicies(isFollowUp ? CUR.lastTopic + ' ' + q : q);
             var aspect = detectAspect(q);
             var cites = matched.map(function(p, i){ return { id: p.id, article: citeArticle(topic, aspect, i) }; });
@@ -505,6 +620,95 @@
                     renderMessages();
                     answering = false;
                 });
+            }, 900);
+        }
+
+        // ===== 转人工：在线咨询聊天窗（消息写入 DataBridge → 销售端 H5 消息中心查看/回复） =====
+        var CC_OPENED = false, CC_POLL = null, CC_SEEN = {}, CC_CLUE = false;
+        function ccCustomer() {
+            try {
+                var p = JSON.parse(localStorage.getItem('ceyuan_member_profile') || 'null');
+                if (p) {
+                    if (p.contact && p.company) return p.contact + '（' + p.company + '）';
+                    if (p.contact || p.company) return p.contact || p.company;
+                }
+            } catch (e) {}
+            return '访客';
+        }
+        function ccPush(from, text, atText) {
+            var mine = from === 'me';
+            var t = atText || '';
+            var html = mine
+                ? '<div class="flex justify-end"><div class="max-w-[80%] px-3 py-2 rounded-2xl rounded-br-md text-[11.5px] leading-relaxed text-white" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);">' + escapeHtml(text) + '</div></div>'
+                : '<div class="flex items-start gap-2"><div class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-black text-white flex-shrink-0" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);">张</div>' +
+                  '<div><div class="max-w-[240px] px-3 py-2 rounded-2xl rounded-tl-md bg-white border border-slate-100 text-[11.5px] text-slate-700 leading-relaxed shadow-sm">' + escapeHtml(text) + '</div>' +
+                  '<p class="text-[9px] text-slate-300 mt-0.5 ml-1">' + t + '</p></div></div>';
+            var body = document.getElementById('ccBody');
+            if (body) { body.insertAdjacentHTML('beforeend', html); body.scrollTop = body.scrollHeight; }
+        }
+        function ccPost(from, text) {
+            try {
+                if (window.DataBridge && DataBridge.addConsultMessage) {
+                    return DataBridge.addConsultMessage({
+                        customerName: ccCustomer(), policyId: '', policyName: 'AI 问答转人工',
+                        shareId: '', from: from, text: text
+                    });
+                }
+            } catch (e) {}
+            return null;
+        }
+        function ccAdvisorReply(q) {
+            if (/费用|多少钱|服务费|收费/.test(q)) return '服务费按申报类型收取，前期评估免费，委托成功后才收费；具体方案我整理后发你。';
+            if (/条件|资格|能不能|符合/.test(q)) return '我按你的企业情况先做一次免费可行性评估，重点看研发占比、知识产权和成长性指标，今天下班前给结论。';
+            if (/材料|资料|清单/.test(q)) return '材料清单稍后通过站内消息推给你，重点准备近三年研发费用辅助账和知识产权证书。';
+            if (/时间|截止|批次|窗口/.test(q)) return '这条政策目前滚动受理，没有硬性截止压力，但建议尽早启动，留足材料补正时间。';
+            return '收到，我先记录你的问题，稍后给你详细答复；比较着急的话也可以拨打客服电话。';
+        }
+        function ccPoll() {
+            if (!window.DataBridge || !DataBridge.loadConsultMessages) return;
+            var list = DataBridge.loadConsultMessages() || [];
+            list.forEach(function (m) {
+                if (!m || m.from !== 'advisor' || m.policyName !== 'AI 问答转人工') return;
+                if (CC_SEEN[m.id]) return;
+                CC_SEEN[m.id] = 1;
+                ccPush('advisor', m.text, (m.at || '').slice(11));
+            });
+        }
+        function openConsultChat() {
+            document.getElementById('consultChat').classList.remove('hidden');
+            if (!CC_OPENED) {
+                CC_OPENED = true;
+                ccPush('advisor', '您好，我是你的专属顾问张销售。刚才 AI 没能完全解答的问题，可以直接在这里问我，也可以说一下企业情况，我帮你判断能申报哪些政策。');
+                CC_POLL = setInterval(ccPoll, 3000);
+            }
+            setTimeout(function () { var i = document.getElementById('ccInput'); if (i) i.focus(); }, 50);
+        }
+        function closeConsultChat() {
+            document.getElementById('consultChat').classList.add('hidden');
+        }
+        function sendConsultChat() {
+            var input = document.getElementById('ccInput');
+            var v = (input.value || '').trim();
+            if (!v) return;
+            input.value = '';
+            ccPush('me', v);
+            var rec = ccPost('customer', v);
+            if (rec) CC_SEEN[rec.id] = 1;
+            // 首次咨询自动沉淀线索（后台线索管理可指派跟进）
+            if (!CC_CLUE) {
+                CC_CLUE = true;
+                try {
+                    if (window.DataBridge && DataBridge.addClue) {
+                        DataBridge.addClue({ company: ccCustomer(), source: '咨询触发', intent: 'AI 问答转人工', note: v });
+                    }
+                } catch (e) {}
+            }
+            // 原型演示：顾问即时 Mock 应答；正式版由顾问在 H5 消息中心回复，本窗轮询展示
+            setTimeout(function () {
+                var reply = ccAdvisorReply(v);
+                ccPush('advisor', reply);
+                var r2 = ccPost('advisor', reply);
+                if (r2) CC_SEEN[r2.id] = 1;
             }, 900);
         }
 
