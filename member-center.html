@@ -366,7 +366,7 @@
                 <!-- Tab 2：上传政策 -->
                 <div id="contribTabUploadPanel" class="hidden">
                     <div class="mb-3 px-3 py-2 bg-amber-50 border border-amber-100 rounded-lg text-[11px] text-amber-700 leading-relaxed">
-                        <i class="fa fa-info-circle mr-1"></i>积分规则：不区分国家级/省级/市级/区县级，采纳即得，统一 30 策能值；新政策无需审核，提交后直接入库并立即到账，已入库或他人审核中的政策不可重复提交
+                        <i class="fa fa-info-circle mr-1"></i>积分规则：不区分国家级/省级/市级/区县级，采纳即得，统一 30 策能值；新政策无需审核，提交后直接入库并立即到账，已入库或他人审核中的政策不可重复提交。每个账号每月最多贡献 5 条：<span id="contribQuotaTip" class="font-bold"></span>
                     </div>
                     <!-- 贡献渠道切换：上传文件 / 政策链接 / 粘贴全文 -->
                     <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1 mb-3">
@@ -1222,8 +1222,26 @@
             document.getElementById('contribMask').classList.remove('hidden');
             switchContribChannel('file');
             switchContribTab('records'); // 默认打开记录 tab
+            renderContribQuotaTip();
         }
         function closeContribModal() { document.getElementById('contribMask').classList.add('hidden'); }
+
+        // 贡献人标识（与提交 payload 保持一致）
+        function contribUploaderId() {
+            var p = loadProfile();
+            return (p.accountType || 'personal') + '_' + String(p.company || p.name || 'anon').slice(0, 6);
+        }
+        // 本月贡献剩余额度提示
+        function renderContribQuotaTip() {
+            var el = document.getElementById('contribQuotaTip');
+            if (!el) return;
+            var q = (window.DataBridge && DataBridge.getContribQuota) ? DataBridge.getContribQuota(contribUploaderId()) : null;
+            if (!q) { el.textContent = ''; return; }
+            el.textContent = q.left > 0
+                ? '本月还可贡献 ' + q.left + ' 条（每月上限 ' + q.limit + ' 条）'
+                : '本月已达上限 ' + q.limit + ' 条，下月 1 日恢复';
+            el.className = 'font-bold ' + (q.left > 0 ? 'text-amber-700' : 'text-rose-600');
+        }
 
         // ============ 贡献渠道切换：上传文件 / 政策链接 / 粘贴全文 ============
         function switchContribChannel(ch) {
@@ -1261,6 +1279,7 @@
                 var dupBlocked = !!(_contribState.dup && _contribState.dup.block);
                 document.getElementById('contribUploadSubmit').classList.toggle('hidden', !ocrReady || dupBlocked);
                 document.getElementById('contribUploadAgain').classList.add('hidden');
+                renderContribQuotaTip();
             }
         }
 
@@ -1472,7 +1491,7 @@
             var cLevel = document.getElementById('c_level').value;
             var payload = {
                 uploaderName: (loadProfile().company || loadProfile().name || '匿名用户'),
-                uploaderId: loadProfile().accountType + '_' + (loadProfile().company || loadProfile().name || 'anon').slice(0, 6),
+                uploaderId: contribUploaderId(),
                 channel: _contribState.channel,
                 fileName: _contribState.fileName,
                 sourceLink: _contribState.sourceLink,
@@ -1487,12 +1506,24 @@
                 level: cLevel, // 自动预判 + 用户确认；运营审核时按确认层级结算并可修正
                 remark: document.getElementById('c_remark').value.trim()
             };
+            // 月度贡献配额：超限不允许继续提交
+            var quota = (window.DataBridge && DataBridge.getContribQuota) ? DataBridge.getContribQuota(payload.uploaderId) : null;
+            if (quota && quota.left <= 0) {
+                toast('本月贡献已达上限（' + quota.limit + ' 条），下月 1 日恢复', false);
+                renderContribQuotaTip();
+                return;
+            }
             var directOk = false;
             var pts = (DataBridge.CONTRIB_POINTS && DataBridge.CONTRIB_POINTS[payload.level]) || 30;
             try {
                 if (!_contribState.dup) {
                     // 新政策：无需审核，直接入库并立即发放策能值
                     var res = DataBridge.submitContributionDirect(payload);
+                    if (res && res.error === 'quota') {
+                        toast('本月贡献已达上限（' + (res.quota ? res.quota.limit : 5) + ' 条），下月 1 日恢复', false);
+                        renderContribQuotaTip();
+                        return;
+                    }
                     if (res) directOk = true;
                 }
                 if (!directOk) {
@@ -1512,6 +1543,7 @@
             document.getElementById('contribSuccessMsg').textContent = directOk
                 ? '政策已写入政策库并立即生效，策能值已到账'
                 : '与库内政策存在冲突，运营核实后发放策能值';
+            renderContribQuotaTip();
             // 隐藏上传区，显示成功提示
             document.getElementById('contribTabUploadPanel').classList.add('hidden');
             document.getElementById('contribSuccess').classList.remove('hidden');

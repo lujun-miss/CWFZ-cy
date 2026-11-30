@@ -203,18 +203,6 @@
     }
 
     // 当前字号
-    var curFs = 'md';
-    function setFontSize(sz) {
-        curFs = sz;
-        var body = document.getElementById('pdBody');
-        if (!body) return;
-        body.className = 'pd-body fs-' + sz;
-        var spans = document.querySelectorAll('.fs-ctrl span');
-        spans.forEach(function(s){ s.classList.remove('cur'); });
-        var cur = document.querySelector('.fs-ctrl span[data-fs="' + sz + '"]');
-        if (cur) cur.classList.add('cur');
-    }
-
     var policyId = getParam('policyId');
     var POLICIES = DataBridge.loadPolicyLibrary();
     var policy = POLICIES.filter(function(p){ return p.id === policyId; })[0];
@@ -288,12 +276,6 @@
             '<h1 class="pd-title">' + p.name + '</h1>' +
         '</div>';
 
-        // 工具栏：字号 + 打印
-        var toolBar = '<div class="pd-tool-bar">' +
-            '<div class="fs-ctrl">字体：<span data-fs="sm" onclick="setFontSize(\'sm\')">小</span><span data-fs="md" class="cur" onclick="setFontSize(\'md\')">中</span><span data-fs="lg" onclick="setFontSize(\'lg\')">大</span></div>' +
-            '<div class="print-btn" onclick="window.print()"><i class="fa fa-print"></i>打印</div>' +
-        '</div>';
-
         // 正文区
         var body = '<div id="pdBody" class="pd-body fs-md">';
 
@@ -353,7 +335,7 @@
         body += '</div>';
 
         // 拼装
-        document.getElementById('pageBody').innerHTML = '<div class="pd-wrap">' + crumb + metaCard + titleWrap + toolBar + body + '</div>';
+        document.getElementById('pageBody').innerHTML = '<div class="pd-wrap">' + crumb + metaCard + titleWrap + body + '</div>';
     }
 
     function toggleFav() { toast('已加入收藏'); }

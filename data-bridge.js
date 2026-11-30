@@ -2527,9 +2527,28 @@
         return _write(KEYS.POLICY_CONTRIB, list);
     }
 
+    /** 贡献政策：每账号每月提交上限（防止政策库建设期刷策能值） */
+    const CONTRIB_MONTHLY_LIMIT = 5;
+
+    /** 本月贡献配额：{ limit, used, left, month }；被驳回的不占用配额 */
+    function getContribQuota(uploaderId) {
+        var month = new Date().toISOString().slice(0, 7);
+        var used = 0;
+        try {
+            loadContributions().forEach(function (c) {
+                if (!c || c.status === 'rejected') return;
+                if (uploaderId && c.uploaderId !== uploaderId) return;
+                if (String(c.createdAt || '').slice(0, 7) === month) used++;
+            });
+        } catch (e) {}
+        return { limit: CONTRIB_MONTHLY_LIMIT, used: used, left: Math.max(0, CONTRIB_MONTHLY_LIMIT - used), month: month };
+    }
+
     /** 用户提交政策贡献（模拟自动解析预填 + 用户补盲） */
     function submitContribution(payload) {
         if (!payload || !payload.fileName) return null;
+        // 月度配额校验
+        if (getContribQuota(payload.uploaderId).left <= 0) return null;
         var list = loadContributions();
         var id = 'ctb_' + Date.now();
         var item = {
@@ -2583,6 +2602,9 @@
      */
     function submitContributionDirect(payload) {
         if (!payload || !payload.ocr || !payload.ocr.name) return null;
+        // 月度配额校验：超限时不入库、不发策能值
+        var quota = getContribQuota(payload.uploaderId);
+        if (quota.left <= 0) return { error: 'quota', quota: quota };
         var now = new Date().toISOString().slice(0, 16);
         var level = _contribLevelToPolicyLevel(payload.level, payload.province);
         var policy = {
@@ -3833,6 +3855,8 @@
         submitContribution,
         submitContributionDirect,
         CONTRIB_POINT_UNIFIED,
+        CONTRIB_MONTHLY_LIMIT,
+        getContribQuota,
         approveContribution,
         rejectContribution,
         addServiceOrder,
