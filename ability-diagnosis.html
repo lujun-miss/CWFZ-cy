@@ -438,14 +438,6 @@
         </div>
     </div>
 
-    <!-- 相关政策推荐（独立区块，数据来自政策雷达同源匹配引擎） -->
-    <div class="bg-white rounded-2xl p-6 border border-slate-100 mt-6">
-        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center">
-            <i class="fa fa-magic text-blue-600 mr-2"></i> 相关政策推荐
-            <span class="text-[10px] text-slate-400 ml-2 font-normal">（数据来自政策库，按企业画像实时匹配，与政策雷达同源）</span>
-        </h3>
-        <div id="policyRecommendList"></div>
-    </div>
 </div>
         </div>
     </div>
@@ -3044,85 +3036,6 @@
         setTimeout(function() { div.style.opacity = '0'; div.style.transform = 'translateX(20px)'; setTimeout(function() { div.remove(); }, 400); }, 2600);
     }
 
-    // ============ 政策推荐（复用政策雷达匹配引擎 DataBridge.matchPoliciesForEnterprise） ============
-    function renderPolicyRecommend(scores, inputs) {
-        var container = document.getElementById('policyRecommendList');
-        if (!container) return;
-        var stylePool = [
-            {cls:'from-blue-50 to-indigo-50 border-blue-100', levelColor:'text-blue-600'},
-            {cls:'from-green-50 to-teal-50 border-teal-100', levelColor:'text-teal-600'},
-            {cls:'from-orange-50 to-yellow-50 border-orange-100', levelColor:'text-orange-600'},
-            {cls:'from-purple-50 to-pink-50 border-purple-100', levelColor:'text-purple-600'},
-            {cls:'from-indigo-50 to-violet-50 border-indigo-100', levelColor:'text-indigo-600'}
-        ];
-        // 将当前 Tab 表单数据映射为匹配引擎所需的企业画像格式
-        var ent = {};
-        if (inputs.formName) ent.name = inputs.formName;
-        // 行业
-        var industry = inputs.formIndustry;
-        if (industry) ent.industry = industry;
-        // 规模
-        if (inputs.scale) ent.scale = inputs.scale;
-        // 研发占比
-        var rdPct = inputs.formRdPct || inputs.formRdFeePct;
-        if (rdPct) ent.rdRatio = rdPct;
-        // 高新收入占比
-        if (inputs.formHtPct) ent.hiTechRatio = inputs.formHtPct;
-        // 营收
-        if (inputs.formRevenue) ent.revenue = inputs.formRevenue;
-        // 研发投入金额
-        var rdAmt = inputs.formRdAmount || inputs.formRdFee;
-        if (rdAmt) ent.rdInvest = rdAmt;
-        // 知识产权
-        var ipTotal = 0;
-        ['formPatent','formSoftware','formUtility','formIP1Invent','formIP1Plant','formIP1Crop','formIP1Drug','formIP1IC','formIP2Util','formIP2Soft','formPatentTotal','formIP1'].forEach(function(k){
-            ipTotal += (parseFloat(inputs[k]) || 0);
-        });
-        if (ipTotal > 0) ent.ipOwned = '是';
-        // 资质映射（梯度培育 tab 的 tags）
-        var quals = inputs.formQuals || [];
-        if (quals.indexOf('高新技术企业') >= 0) ent.hiTechCert = '是';
-        if (quals.indexOf('科技型中小企业') >= 0) ent.smeCert = '是';
-        if (quals.indexOf('专精特新') >= 0) ent.gazelleCert = '是';
-        // 高企/专精特新/小巨人 tab：若达标率高，标记相应资质意向
-        if (currentTab === 'hightech' && scores.passInfo) { /* 可作为高企培育画像 */ }
-        if (inputs.formField) ent.field = inputs.formField;
-
-        var policies = [];
-        try {
-            var results = DataBridge.matchPoliciesForEnterprise(ent);
-            policies = results.map(function(r) {
-                return { level: r.policy.level || '国家级', match: r.score, title: r.policy.name, amount: r.policy.amount || '详见政策' };
-            });
-        } catch(e) { console.warn('[诊断] 匹配引擎调用失败：', e); }
-
-        if (!policies.length) {
-            container.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">' +
-                '<i class="fa fa-info-circle text-slate-300 text-2xl mb-2 block"></i>' +
-                '暂无匹配政策，请先在政策库中维护政策条件，或在上方表单填写更完整的企业信息</div>' +
-                '<div class="flex justify-center mt-3"><button onclick="goServiceMarket()" class="px-6 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-all flex items-center"><i class="fa fa-shopping-cart mr-1"></i>找服务补短板</button></div>';
-            return;
-        }
-
-        var cards = policies.slice(0, 4).map(function(p, i) {
-            var st = stylePool[i % stylePool.length];
-            return '<div class="p-3 bg-gradient-to-r ' + st.cls + ' rounded-xl border cursor-pointer hover:shadow-md transition-all">' +
-                '<div class="flex items-center justify-between mb-2">' +
-                '<span class="text-[10px] font-bold ' + st.levelColor + ' bg-white px-2 py-0.5 rounded">' + p.level + '</span>' +
-                '<span class="text-xs font-bold ' + st.levelColor + '">匹配 ' + p.match + '%</span>' +
-                '</div>' +
-                '<h4 class="text-xs font-bold text-slate-800 mb-1">' + p.title + '</h4>' +
-                '<p class="text-[10px] text-slate-500">' + p.amount + '</p>' +
-                '</div>';
-        }).join('');
-        var html = '<div class="grid grid-cols-4 gap-3">' + cards + '</div>' +
-            '<div class="flex justify-end gap-2 mt-4">' +
-            '<button class="px-4 py-2 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition-all">查看全部匹配政策 <i class="fa fa-arrow-right ml-1"></i></button>' +
-            '<button onclick="goServiceMarket()" class="px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-all flex items-center"><i class="fa fa-shopping-cart mr-1"></i>找服务补短板</button>' +
-            '</div>';
-        container.innerHTML = html;
-    }
-
     function goServiceMarket() {
         try {
             var nameEl = document.getElementById('formName');
@@ -3330,7 +3243,6 @@
 
         syncCard();
         var scores = calculateScores();
-        renderPolicyRecommend(scores, inputs);
         revealResults();
 
         var rating = 'D';
