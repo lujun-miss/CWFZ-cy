@@ -20,6 +20,15 @@
         .border-amber-500 { border-color: #f59e0b !important; }
         .add-proj-card-manual:hover { border-color: #fbbf24; background-color: rgba(255,251,235,.5); }
         .add-proj-manual-select:focus { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.35); outline: none; background:#fff; }
+        /* 底部「?」说明：定位/尺寸类在预编译 tailwind.css 中缺失，这里显式定义 */
+        .add-proj-qmark { position:absolute; top:-9px; right:-9px; z-index:20; width:22px; height:22px; border-radius:50%;
+            background:#fff; border:1px solid #cbd5e1; color:#64748b; font-size:12px; font-weight:800; line-height:1;
+            display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 1px 3px rgba(15,23,42,.12); }
+        .add-proj-qmark:hover { background:#f1f5f9; color:#334155; border-color:#94a3b8; }
+        .add-proj-flow-tip { position:absolute; bottom:calc(100% + 10px); right:0; z-index:30; width:310px;
+            background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px;
+            box-shadow:0 12px 28px -8px rgba(15,23,42,.25); }
+        .add-proj-flow-tip.hidden { display:none; }
     </style>
     <script>
         // 演示模式：未登录时自动注入演示账号，避免 iframe 并行加载时跳转中断
@@ -124,7 +133,22 @@
                 <div class="text-[10.5px] text-slate-400" id="addProjHint">
                     <i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>一个<b class="text-slate-700">申报类型 = 一个项目</b>（如"高新技术企业认定"这一个项目，挂全国+省+市+区县所有高企政策）。已存在的类型已置灰，到左侧列表点「AI 重生成」刷新材料包；全新业务类型才可新建。
                 </div>
-                <button id="addProjNextBtn" onclick="addProjNext()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-100">下一步<i class="fa fa-arrow-right ml-1"></i></button>
+                <div id="addProjFlowWrap" class="relative">
+                    <span onclick="toggleAddProjFlowTip(event)" class="add-proj-qmark" title="查看政策读取与材料生成说明">?</span>
+                    <button id="addProjNextBtn" onclick="addProjNext()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-100">下一步<i class="fa fa-arrow-right ml-1"></i></button>
+                    <div id="addProjFlowTip" class="add-proj-flow-tip hidden text-[11px] text-slate-600 leading-relaxed">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11.5px] font-black text-slate-800"><i class="fa fa-sitemap text-blue-500 mr-1"></i>政策读取与材料生成</span>
+                            <i class="fa fa-times text-slate-300 hover:text-slate-500 cursor-pointer" onclick="event.stopPropagation(); toggleAddProjFlowTip(event)"></i>
+                        </div>
+                        <ol class="space-y-1.5 list-none">
+                            <li class="flex gap-1.5"><span class="flex-shrink-0 w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[9px] font-black flex items-center justify-center mt-[1px]">1</span><span>按所选<b class="text-slate-700">申报类型</b>，从政策库中读取该类型下<b class="text-slate-700">信息类型为「申报通知」</b>的政策，含国家级、省级、市级、区县级。</span></li>
+                            <li class="flex gap-1.5"><span class="flex-shrink-0 w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[9px] font-black flex items-center justify-center mt-[1px]">2</span><span>进入下一步逐条核对，可取消不需要挂接的政策，只保留本地适用的。</span></li>
+                            <li class="flex gap-1.5"><span class="flex-shrink-0 w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[9px] font-black flex items-center justify-center mt-[1px]">3</span><span>确认后按政策<b class="text-slate-700">所属地区分别生成材料</b>：如四川省政策生成四川材料清单，山东省政策生成山东材料清单，各地差异互不覆盖。</span></li>
+                            <li class="flex gap-1.5"><span class="flex-shrink-0 w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[9px] font-black flex items-center justify-center mt-[1px]">4</span><span>同一申报类型的全国/省/市/区县政策，统一归在这<b class="text-slate-700">一个项目</b>下，便于集中维护。</span></li>
+                        </ol>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -416,11 +440,11 @@
         options = options || {};
         var list = [];
         try { list = DataBridge.loadPolicyLibrary() || []; } catch (e) { list = []; }
-        // 只取已发布、非解读/公示的申报类政策
+        // 只取已发布、infoType 为"申报通知"（或老数据缺失 infoType 兜底）的申报类政策
         var pols = list.filter(function(p) {
             return p && p.name && p.policyType === 'declaration'
                 && p.status !== 'draft' && p.status !== 'offline'
-                && p.infoType !== '公示公告' && p.infoType !== '政策解读';
+                && (!p.infoType || p.infoType === '申报通知');
         });
 
         // 合并依据：申报类型（人工标签）优先；未打类型标签时仅合并申报名称一致的政策，不做模糊匹配
@@ -1488,10 +1512,11 @@
     function _matchPoliciesByType(tag) {
         var list = [];
         try { list = DataBridge.loadPolicyLibrary() || []; } catch (e) { list = []; }
+        // 只取 infoType 为"申报通知"（或老数据缺失 infoType 兜底）的申报类政策
         var pols = list.filter(function(p) {
             return p && p.name && p.policyType === 'declaration'
                 && p.status !== 'draft' && p.status !== 'offline'
-                && p.infoType !== '公示公告' && p.infoType !== '政策解读';
+                && (!p.infoType || p.infoType === '申报通知');
         });
         var kws = (tag.kws || []).map(function(k) { return String(k); });
         var key = String(tag.key || '');
@@ -1519,7 +1544,28 @@
     function closeAddProjModal() {
         var m = document.getElementById('addProjModal');
         if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        var ft = document.getElementById('addProjFlowTip');
+        if (ft) ft.classList.add('hidden');
         ADD_PROJ = null;
+    }
+    // 底部主按钮右上角「?」：展开/收起政策读取与材料生成说明
+    function toggleAddProjFlowTip(e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        var tip = document.getElementById('addProjFlowTip');
+        if (!tip) return;
+        var willOpen = tip.classList.contains('hidden');
+        tip.classList.toggle('hidden');
+        if (willOpen) {
+            setTimeout(function() {
+                document.addEventListener('click', function closeTip(ev) {
+                    var wrap = document.getElementById('addProjFlowWrap');
+                    if (wrap && wrap.contains(ev.target)) return;
+                    var t = document.getElementById('addProjFlowTip');
+                    if (t) t.classList.add('hidden');
+                    document.removeEventListener('click', closeTip);
+                });
+            }, 0);
+        }
     }
     function addProjStep(n) { if (!ADD_PROJ) return; ADD_PROJ.step = n; addProjRender(); }
 
@@ -1575,6 +1621,16 @@
                 next.setAttribute('onclick', 'addProjNext()');
                 if (ADD_PROJ.aiGen) next.innerHTML = '<i class="fa fa-magic mr-1"></i>AI 一键生成材料包';
                 else next.innerHTML = '<i class="fa fa-check mr-1"></i>仅创建项目';
+            }
+        }
+        // 「?」说明只在第一步挂政策创建时显示（手动创建不读政策）
+        var flowWrap = document.getElementById('addProjFlowWrap');
+        if (flowWrap) {
+            var showFlow = (s === 1 && ADD_PROJ.mode === 'policy');
+            flowWrap.style.display = showFlow ? '' : 'none';
+            if (!showFlow) {
+                var ft = document.getElementById('addProjFlowTip');
+                if (ft) ft.classList.add('hidden');
             }
         }
         // 提示条
@@ -1697,7 +1753,68 @@
             html += '</div>';
         }
 
+        // ===== 4. 政策库读取预览（挂政策模式 + 已选类型时显示）=====
+        if (ADD_PROJ.mode === 'policy' && ADD_PROJ.policies && ADD_PROJ.policies.length) {
+            var _pols = ADD_PROJ.policies;
+            // 按级别分组统计
+            var _lvCounts = { '国家级': 0, '省级': 0, '市级': 0, '区县级': 0 };
+            _pols.forEach(function(p) {
+                var _rg = p.region || {};
+                var _pv = String(_rg.province || '');
+                var _lv;
+                if (_rg.district) _lv = '区县级';
+                else if (_rg.city) _lv = '市级';
+                else if (_pv && _pv !== '全国') _lv = '省级';
+                else _lv = '国家级';
+                _lvCounts[_lv] = (_lvCounts[_lv] || 0) + 1;
+            });
+            var _lvBadges = Object.keys(_lvCounts).filter(function(k){ return _lvCounts[k] > 0; }).map(function(k) {
+                var _cls = k === '国家级' ? 'bg-blue-50 text-blue-600 border-blue-100'
+                    : k === '省级' ? 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                    : k === '市级' ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                    : 'bg-amber-50 text-amber-600 border-amber-100';
+                return '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold border ' + _cls + '">' + k + ' ' + _lvCounts[k] + '</span>';
+            }).join('');
+            // 预览列表（最多显示前 4 条，超出显示汇总）
+            var _showMax = 4;
+            var _sorted = _pols.slice().sort(function(a, b) {
+                var ra = _policyLevelRank(a), rb = _policyLevelRank(b);
+                if (ra !== rb) return ra - rb;
+                return String(a.name || '').localeCompare(String(b.name || ''));
+            });
+            var _listHtml = _sorted.slice(0, _showMax).map(function(p) {
+                var _rg = p.region || {};
+                var _loc = [_rg.province, _rg.city, _rg.district].filter(Boolean).join(' / ') || '全国';
+                return '<div class="flex items-center gap-2 py-1">'
+                    + '<i class="fa fa-check-circle text-emerald-500 text-[10px]"></i>'
+                    + '<span class="text-[11px] text-slate-700 truncate flex-1 min-w-0" title="' + _addProjEsc(p.name) + '">' + _addProjEsc(p.name) + '</span>'
+                    + '<span class="text-[10px] text-slate-400 flex-shrink-0">' + _addProjEsc(_loc) + '</span>'
+                    + '</div>';
+            }).join('');
+            var _more = _pols.length > _showMax
+                ? '<div class="py-1 text-[10.5px] text-blue-600 font-bold flex items-center gap-1"><i class="fa fa-ellipsis-h"></i>另有 ' + (_pols.length - _showMax) + ' 份政策，下一步可核对</div>'
+                : '';
+
+            html += '<div class="mb-3 px-3 py-2.5 bg-blue-50/60 border border-blue-100 rounded-xl">'
+                + '<div class="flex items-center justify-between mb-1.5">'
+                + '<span class="text-[11px] font-bold text-blue-700 flex items-center gap-1.5"><i class="fa fa-sitemap"></i>已从政策库读取 <b>' + _pols.length + '</b> 份政策 <span class="text-blue-400 font-normal">· 仅「申报通知」</span></span>'
+                + '<div class="flex items-center gap-1">' + _lvBadges + '</div>'
+                + '</div>'
+                + '<div class="border-t border-blue-100 pt-1">' + _listHtml + _more + '</div>'
+                + '</div>';
+        }
+
         box.innerHTML = html;
+    }
+
+    // 政策级别排序（国家级优先，依次降级）
+    function _policyLevelRank(p) {
+        var rg = p && p.region || {};
+        if (rg.district) return 3;
+        if (rg.city) return 2;
+        var pv = String(rg.province || '');
+        if (pv && pv !== '全国') return 1;
+        return 0;
     }
 
     // 下拉选择申报类型
@@ -1752,7 +1869,7 @@
         var decl = lib.filter(function(x) {
             return x && x.name && x.policyType === 'declaration'
                 && x.status !== 'draft' && x.status !== 'offline'
-                && x.infoType !== '公示公告' && x.infoType !== '政策解读'
+                && (!x.infoType || x.infoType === '申报通知')
                 && !usedIds[x.id];
         });
         var map = {}, order = [];
@@ -2316,10 +2433,11 @@
     function _regenFetchProjectPolicies(p) {
         var lib = [];
         try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
+        // 只取 infoType 为"申报通知"（或老数据缺失 infoType 兜底）的申报类政策
         var declPols = lib.filter(function(x) {
             return x && x.name && x.policyType === 'declaration'
                 && x.status !== 'draft' && x.status !== 'offline'
-                && x.infoType !== '公示公告' && x.infoType !== '政策解读';
+                && (!x.infoType || x.infoType === '申报通知');
         });
         var key = _declNameKey(p.name);
         var ids = {};
@@ -3025,7 +3143,7 @@
         var proj = aiGEffectiveProject();
         return list.filter(function(p) {
                 return p && p.name && p.status !== 'draft' && p.status !== 'offline'
-                    && p.infoType !== '公示公告' && p.infoType !== '政策解读'
+                    && (!p.infoType || p.infoType === '申报通知')
                     && policyMatchProject(p, proj) && policyRelatedToProject(p, proj);
             })
             .sort(function(a, b) {

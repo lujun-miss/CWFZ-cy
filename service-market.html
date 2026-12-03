@@ -249,12 +249,15 @@
                                     </div>
                                     <div id="mPriceNote" class="text-[11px] text-slate-400 mt-1"></div>
                                 </div>
-                                <div class="flex items-center space-x-3">
-                                    <button id="mAddCartBtn" onclick="consultCurrent()" class="bg-white border-2 border-orange-200 text-orange-600 px-6 py-3 rounded-2xl font-semibold hover:bg-orange-50 transition-all">
+                                <div class="flex items-center space-x-2">
+                                    <button id="mAddCartBtn" onclick="addToCartFromDetail()" class="bg-white border-2 border-orange-200 text-orange-600 px-5 py-3 rounded-2xl font-semibold hover:bg-orange-50 transition-all">
+                                        <i class="fa fa-shopping-cart mr-1.5"></i>加入购物车
+                                    </button>
+                                    <button id="mConsultBtn" onclick="consultCurrent()" class="bg-white border-2 border-slate-200 text-slate-600 px-5 py-3 rounded-2xl font-semibold hover:bg-slate-50 transition-all">
                                         <i class="fa fa-comments-o mr-1.5"></i>咨询获取报价
                                     </button>
-                                    <button id="mBuyBtn" onclick="openPay()" class="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-8 py-3 rounded-2xl font-semibold hover:shadow-lg hover:shadow-orange-500/40 transition-all">
-                                        <i class="fa fa-shopping-cart mr-2"></i>立即购买
+                                    <button id="mBuyBtn" onclick="openPay()" class="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-7 py-3 rounded-2xl font-semibold hover:shadow-lg hover:shadow-orange-500/40 transition-all">
+                                        <i class="fa fa-bolt mr-2"></i>立即购买
                                     </button>
                                 </div>
                             </div>
@@ -616,6 +619,28 @@
             });
             refreshCartBadge();
         }
+        function addToCartFromDetail() {
+            if (!currentSvc) return;
+            // 面议服务无专属价时不可下单
+            if (currentSvc.pricingMode === 'quote' && !getQuoteFor(currentSvc)) {
+                showToast('面议服务请先咨询顾问获取专属报价', 'warn');
+                consultCurrent();
+                return;
+            }
+            pushCart(currentSvc);
+            showToast('已加入购物车', 'success');
+        }
+        function addToCartFromList(id) {
+            const s = (ON_PRODUCTS || []).find(x => x.id === id);
+            if (!s) return;
+            if (s.pricingMode === 'quote' && !getQuoteFor(s)) {
+                showToast('面议服务请先咨询顾问获取专属报价', 'warn');
+                consultSvc(id);
+                return;
+            }
+            pushCart(s);
+            showToast('已加入购物车', 'success');
+        }
         // ===== 科创服务：先咨询，由顾问按企业情况定价后再购买 =====
         function openServiceConsult(s) {
             // 注意：跨源（含 file:// 的 opaque origin）下直接读取 parent 属性会抛 SecurityError
@@ -941,12 +966,13 @@
                         </div>
                         <div class="flex items-center justify-between pt-3 border-t border-slate-50">
                             <div>${priceHtml(s, false)}</div>
-                            <div class="flex items-center space-x-2">
-                                ${s.pricingMode === 'quote'
-                                    ? `<button onclick="event.stopPropagation(); consultSvc('${s.id}')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs px-3 py-2 rounded-xl font-medium transition-all"><i class="fa fa-comments-o mr-1"></i>咨询获取报价</button>
-                                <button onclick="event.stopPropagation(); openSvc('${s.id}')" class="bg-orange-50 hover:bg-orange-500 hover:text-white text-orange-600 text-xs px-3 py-2 rounded-xl font-medium transition-all">查看详情</button>`
-                                    : `<button onclick="event.stopPropagation(); consultSvc('${s.id}')" class="bg-white border border-orange-200 hover:bg-orange-50 text-orange-600 text-xs px-3 py-2 rounded-xl font-medium transition-all"><i class="fa fa-comments-o mr-1"></i>咨询获取报价</button>
-                                <button onclick="event.stopPropagation(); openSvc('${s.id}')" class="bg-orange-50 hover:bg-orange-500 hover:text-white text-orange-600 text-xs px-4 py-2 rounded-xl font-medium transition-all">查看详情</button>`}
+                            <div class="flex items-center gap-1.5">
+                                ${s.pricingMode === 'quote' && !getQuoteFor(s)
+                                    ? `<button onclick="event.stopPropagation(); consultSvc('${s.id}')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs px-3 py-2 rounded-xl font-medium transition-all"><i class="fa fa-comments-o mr-1"></i>咨询</button>
+                                       <button onclick="event.stopPropagation(); openSvc('${s.id}')" class="bg-orange-50 hover:bg-orange-500 hover:text-white text-orange-600 text-xs px-3 py-2 rounded-xl font-medium transition-all">详情</button>`
+                                    : `<button onclick="event.stopPropagation(); addToCartFromList('${s.id}')" class="bg-white border border-orange-200 hover:bg-orange-50 text-orange-600 text-xs px-2.5 py-2 rounded-xl font-medium transition-all" title="加入购物车"><i class="fa fa-shopping-cart"></i></button>
+                                       <button onclick="event.stopPropagation(); consultSvc('${s.id}')" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs px-2.5 py-2 rounded-xl font-medium transition-all" title="咨询"><i class="fa fa-comments-o"></i></button>
+                                       <button onclick="event.stopPropagation(); openSvc('${s.id}')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs px-3 py-2 rounded-xl font-medium transition-all">详情</button>`}
                             </div>
                         </div>
                     </div>
@@ -972,19 +998,21 @@
         // 弹窗控制
         let currentSvc = null;
 
-        // 详情准备：一口价商品显示「咨询获取报价 + 立即购买」；
-        // 面议商品无专属价时只显示「咨询获取报价」，不可下单；面议商品有专属价则按专属价下单
+        // 详情准备：一口价商品显示「加入购物车 + 咨询获取报价 + 立即购买」三按钮；
+        // 面议商品无专属价时隐藏加入购物车/立即购买，只留「咨询获取报价」
         function prepareDetail(s) {
-            const addBtn = document.getElementById('mAddCartBtn');
+            const addCartBtn = document.getElementById('mAddCartBtn');
+            const consultBtn = document.getElementById('mConsultBtn');
             const buyBtn = document.getElementById('mBuyBtn');
             const q = getQuoteFor(s);
-            addBtn.innerHTML = '<i class="fa fa-comments-o mr-1.5"></i>咨询获取报价';
             if (s.pricingMode === 'quote' && !q) {
-                addBtn.classList.add('hidden');
-                buyBtn.innerHTML = '<i class="fa fa-comments-o mr-2"></i>咨询获取报价';
+                addCartBtn.classList.add('hidden');
+                buyBtn.classList.add('hidden');
+                consultBtn.classList.remove('hidden');
             } else {
-                addBtn.classList.remove('hidden');
-                buyBtn.innerHTML = '<i class="fa fa-shopping-cart mr-2"></i>立即购买';
+                addCartBtn.classList.remove('hidden');
+                consultBtn.classList.remove('hidden');
+                buyBtn.classList.remove('hidden');
             }
             updateDetailPrice();
         }
