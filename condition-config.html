@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>条件类型配置 - 策源易答</title>
+    <link href="libs/css/tailwind.css" rel="stylesheet">
+    <link href="libs/css/font-awesome.min.css" rel="stylesheet">
+    <script src="data-bridge.js"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+        .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #fff; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        .toast-success { background: linear-gradient(90deg,#10b981,#059669); }
+        .toast-error   { background: linear-gradient(90deg,#ef4444,#dc2626); }
+        .toast-warn    { background: linear-gradient(90deg,#f59e0b,#d97706); }
+        .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 80; align-items: center; justify-content: center; }
+        .modal-mask:not(.hidden) { display: flex; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- 顶栏 -->
+<header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 bg-purple-600 rounded-xl flex items-center justify-center">
+            <i class="fa fa-sliders text-white text-sm"></i>
+        </div>
+        <div>
+            <h1 class="text-base font-black text-slate-900">政策条件类型配置</h1>
+            <p class="text-[10px] text-slate-400 mt-0.5">维护政策适用条件的字段字典，政策库后台创建/编辑政策时从这里读取可选项</p>
+        </div>
+    </div>
+    <div class="flex items-center space-x-2">
+        <button onclick="resetToDefault()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition-all">
+            <i class="fa fa-rotate-left mr-1.5"></i>恢复默认
+        </button>
+        <button onclick="addItem()" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg text-xs font-bold text-white shadow-sm transition-all">
+            <i class="fa fa-plus mr-1.5"></i>新增条件类型
+        </button>
+    </div>
+</header>
+
+<div class="max-w-6xl mx-auto px-6 py-6 space-y-5">
+    <!-- 说明 -->
+    <div class="rounded-2xl bg-purple-50 border border-purple-100 px-5 py-4 text-[11.5px] text-purple-700 leading-relaxed">
+        <div class="font-bold mb-1"><i class="fa fa-info-circle mr-1"></i>数据来源与使用方</div>
+        此处维护的是<b>政策库</b>中每条政策「适用条件」可选用的字段字典。运营在政策库新建/编辑政策时，点击"添加适用条件"→ 条件类型下拉的所有值都来自这里。保存后政策库页面<b>实时生效</b>，无需刷新。
+        <div class="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-purple-100">
+                <div class="font-bold text-purple-800">数值型</div>
+                <div class="text-purple-600 mt-0.5">如"成立年限 / 研发投入"，运算符为 ≥ ≤ =，运营填具体数值</div>
+            </div>
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-purple-100">
+                <div class="font-bold text-purple-800">枚举型</div>
+                <div class="text-purple-600 mt-0.5">如"企业规模 / 专精特新资质"，运算符就是可选项列表（是/否/瞪羚…）</div>
+            </div>
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-purple-100">
+                <div class="font-bold text-purple-800">文本型</div>
+                <div class="text-purple-600 mt-0.5">如"注册地区 / 行业类型"，运算符为 = 或 包含，运营自由输入</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 列表 -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+            <div class="text-xs font-bold text-slate-700"><i class="fa fa-list-ul text-purple-500 mr-1.5"></i>已配置 <span id="countBadge" class="text-purple-600"></span> 个条件类型</div>
+            <div class="flex items-center space-x-1">
+                <button onclick="filterRows('all')" class="filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-purple-600 bg-purple-50 border border-purple-200" data-f="all">全部</button>
+                <button onclick="filterRows('number')" class="filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:bg-slate-50 border border-transparent" data-f="number">数值型</button>
+                <button onclick="filterRows('select')" class="filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:bg-slate-50 border border-transparent" data-f="select">枚举型</button>
+                <button onclick="filterRows('text')" class="filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:bg-slate-50 border border-transparent" data-f="text">文本型</button>
+            </div>
+        </div>
+        <div id="tbody"></div>
+    </section>
+</div>
+
+<!-- 编辑弹窗 -->
+<div id="editModal" class="modal-mask hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-[520px] max-w-[95vw] overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 id="modalTitle" class="text-sm font-black text-slate-800 flex items-center">
+                <i class="fa fa-sliders text-purple-500 mr-2"></i>新增条件类型
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="px-5 py-5 space-y-4">
+            <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1.5">唯一标识（key）<span class="text-slate-400 font-normal">英文，不可修改</span></label>
+                <input id="fKey" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white" placeholder="例如：duration">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">显示名称</label>
+                    <input id="fLabel" type="text" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="例如：企业成立年限">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">数据类型</label>
+                    <select id="fType" onchange="onTypeChange()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="number">数值型（需要单位）</option>
+                        <option value="select">枚举型（可选值就是运算符）</option>
+                        <option value="text">文本型（自由输入）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">单位 <span id="unitTip" class="text-slate-400 font-normal text-[10px]"></span></label>
+                    <input id="fUnit" type="text" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="年 / % / 万元 / 人 或留空">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">运算符/可选项 <span class="text-slate-400 font-normal text-[10px]">逗号分隔</span></label>
+                    <input id="fOps" type="text" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="≥, ≤, = 或 是, 否">
+                </div>
+            </div>
+            <div class="text-[11px] text-slate-500 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                <i class="fa fa-lightbulb-o text-amber-500 mr-1"></i>
+                <b>数值型</b>常见运算符：≥, ≤, = ；<b>枚举型</b>运算符就是可选项本身（如"是, 否"、"小微企业, 中型企业, 大型企业"）；<b>文本型</b>常见：=, 包含
+            </div>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end space-x-2">
+            <button onclick="closeModal()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50">取消</button>
+            <button onclick="saveItem()" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg text-xs font-bold text-white shadow-sm"><i class="fa fa-check mr-1.5"></i>保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+let ALL = {};         // 全部条件类型 { key: {label, unit, type, operators} }
+let EDIT_KEY = null; // 当前正在编辑的 key（null = 新增）
+let FILTER = 'all';
+
+const TYPE_BADGE = {
+    number: { cls:'bg-blue-50 text-blue-600 border-blue-200',   label:'数值' },
+    select: { cls:'bg-emerald-50 text-emerald-600 border-emerald-200', label:'枚举' },
+    text:   { cls:'bg-amber-50 text-amber-600 border-amber-200', label:'文本' }
+};
+
+function showToast(msg, kind) {
+    const t = document.getElementById('toast');
+    t.className = 'toast show toast-' + (kind || 'success');
+    t.textContent = msg;
+    setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function load() {
+    if (typeof DataBridge === 'undefined' || !DataBridge.loadConditionTypes) return;
+    ALL = DataBridge.loadConditionTypes() || {};
+    render();
+}
+
+function render() {
+    const keys = Object.keys(ALL);
+    document.getElementById('countBadge').textContent = keys.length;
+    const rows = keys.filter(k => FILTER === 'all' || ALL[k].type === FILTER);
+    const tbody = document.getElementById('tbody');
+    if (rows.length === 0) {
+        tbody.innerHTML = '<div class="py-16 text-center text-slate-400 text-xs"><i class="fa fa-inbox text-2xl mb-3 block"></i>没有匹配的条件类型</div>';
+        return;
+    }
+    tbody.innerHTML = rows.map(function(k) {
+        const v = ALL[k];
+        const badge = TYPE_BADGE[v.type] || TYPE_BADGE.text;
+        const opLabel = v.type === 'select' ? '可选项' : '运算符';
+        const opHtml = (v.operators || []).map(function(o) {
+            if (v.type === 'number' && ['≥','≤','=','>','<'].indexOf(o) > -1) {
+                return '<span class="inline-block px-2 py-0.5 bg-purple-50 text-purple-600 text-[11px] rounded border border-purple-100 mx-0.5">' + o + '</span>';
+            }
+            if (v.type === 'select') {
+                return '<span class="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-600 text-[11px] rounded border border-emerald-100 mx-0.5">' + o + '</span>';
+            }
+            return '<span class="inline-block px-2 py-0.5 bg-slate-50 text-slate-600 text-[11px] rounded border border-slate-200 mx-0.5">' + o + '</span>';
+        }).join(' ');
+        return '<div class="flex items-center px-5 py-3 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-all">' +
+            '<div class="w-28 text-[11px] font-bold font-mono text-slate-500 pr-3 border-r border-slate-100 truncate">' + k + '</div>' +
+            '<div class="w-40 text-sm font-bold text-slate-800 pl-3">' + v.label + '</div>' +
+            '<div class="w-14 text-center">' +
+                '<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded border ' + badge.cls + '">' + badge.label + '</span>' +
+            '</div>' +
+            '<div class="w-12 text-center text-[11px] text-slate-500">' + (v.unit ? v.unit : '<span class="text-slate-300">—</span>') + '</div>' +
+            '<div class="flex-1 min-w-0 text-[11px]"><span class="text-slate-400 mr-1">' + opLabel + ':</span>' + (opHtml || '<span class="text-slate-300">无</span>') + '</div>' +
+            '<div class="flex items-center space-x-1 ml-2">' +
+                '<button onclick="editItem(\'' + k + '\')" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-md"><i class="fa fa-pencil text-xs"></i></button>' +
+                '<button onclick="deleteItem(\'' + k + '\')" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-md"><i class="fa fa-trash-o text-xs"></i></button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function filterRows(t) {
+    FILTER = t;
+    document.querySelectorAll('.filter-btn').forEach(function(b) {
+        if (b.dataset.f === t) {
+            b.className = 'filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-purple-600 bg-purple-50 border border-purple-200';
+        } else {
+            b.className = 'filter-btn px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:bg-slate-50 border border-transparent';
+        }
+    });
+    render();
+}
+
+// 类型切换时：运算符/单位/占位提示必须强制同步，否则留下旧类型的运算符会产生脏数据
+const TYPE_DEFAULTS = {
+    number: { unit: '年',   ops: '≥, ≤, =',       tip: '必填',  placeholder: '≥, ≤, = 或 >, <' },
+    select: { unit: '',    ops: '是, 否',         tip: '通常留空', placeholder: '是, 否 或 小微企业, 中型企业, 大型企业' },
+    text:   { unit: '',    ops: '=, 包含',        tip: '按需填写', placeholder: '=, 包含, 等于, 不含' }
+};
+// 只同步"非值"的提示类属性（单位提示、placeholder），不覆盖已有值 —— 用于编辑弹窗打开时
+function syncTypeHints() {
+    const t = document.getElementById('fType').value;
+    const cfg = TYPE_DEFAULTS[t] || TYPE_DEFAULTS.text;
+    document.getElementById('unitTip').textContent = cfg.tip;
+    document.getElementById('fOps').placeholder = cfg.placeholder;
+}
+// 用户主动切换类型时调用：强制重置运算符和单位到该类型的默认值，防止遗留脏数据
+function onTypeChange() {
+    const t = document.getElementById('fType').value;
+    const cfg = TYPE_DEFAULTS[t] || TYPE_DEFAULTS.text;
+    const unitInput = document.getElementById('fUnit');
+
+    if (t === 'number') {
+        if (!unitInput.value) unitInput.value = cfg.unit;
+    } else {
+        // 切到 select/text 时清空数值型的遗留单位（年/%/万元/人），保留用户自定义的
+        if (['年','%','万元','人','件','家','次','项'].indexOf(unitInput.value) > -1) unitInput.value = '';
+    }
+    document.getElementById('fOps').value = cfg.ops;
+    syncTypeHints();
+}
+
+function addItem() {
+    EDIT_KEY = null;
+    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-plus text-purple-500 mr-2"></i>新增条件类型';
+    document.getElementById('fKey').value = '';
+    document.getElementById('fKey').disabled = false;
+    document.getElementById('fLabel').value = '';
+    document.getElementById('fType').value = 'number';
+    document.getElementById('fUnit').value = '年';
+    document.getElementById('fOps').value = '≥, ≤, =';
+    onTypeChange();
+    openModal();
+}
+
+function editItem(k) {
+    EDIT_KEY = k;
+    const v = ALL[k];
+    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-pencil text-purple-500 mr-2"></i>编辑：' + v.label;
+    const keyEl = document.getElementById('fKey');
+    keyEl.value = k;
+    keyEl.disabled = true;
+    document.getElementById('fLabel').value = v.label;
+    document.getElementById('fType').value = v.type;
+    document.getElementById('fUnit').value = v.unit || '';
+    document.getElementById('fOps').value = (v.operators || []).join(', ');
+    syncTypeHints(); // 编辑时只同步提示，不覆盖已保存的运算符
+    openModal();
+}
+
+function deleteItem(k) {
+    const v = ALL[k];
+    if (!confirm('确定删除条件类型「' + v.label + '」（' + k + '）？\n政策库中已使用该条件类型的政策不会自动修改，但后续无法再选择它。')) return;
+    delete ALL[k];
+    persist();
+}
+
+function saveItem() {
+    const fKey = document.getElementById('fKey');
+    const fLabel = document.getElementById('fLabel');
+    const fType = document.getElementById('fType');
+    const fUnit = document.getElementById('fUnit');
+    const fOps = document.getElementById('fOps');
+
+    const key = (fKey.value || '').trim();
+    const label = (fLabel.value || '').trim();
+    const type = fType.value;
+    const unit = (fUnit.value || '').trim();
+    const ops = (fOps.value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+
+    if (!key) { showToast('请填写唯一标识', 'warn'); return; }
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key)) { showToast('唯一标识只能是字母、数字、下划线，且以字母或下划线开头', 'warn'); return; }
+    if (!label) { showToast('请填写显示名称', 'warn'); return; }
+    if (!EDIT_KEY && ALL[key]) { showToast('唯一标识已存在，请换一个', 'warn'); return; }
+    if (ops.length === 0) { showToast('请至少填写一个运算符/可选项', 'warn'); return; }
+
+    ALL[key] = { label: label, unit: unit, type: type, operators: ops };
+    persist();
+}
+
+function persist() {
+    if (typeof DataBridge === 'undefined' || !DataBridge.saveConditionTypes) { showToast('DataBridge 未加载', 'error'); return; }
+    const ok = DataBridge.saveConditionTypes(ALL);
+    if (!ok) { showToast('保存失败', 'error'); return; }
+    showToast('已保存，政策库实时生效');
+    closeModal();
+    render();
+}
+
+function resetToDefault() {
+    if (!confirm('确定恢复为系统默认的 18 个条件类型？\n自定义新增的条目将被删除，已修改的条目会还原。')) return;
+    if (typeof DataBridge !== 'undefined' && DataBridge.resetConditionTypes) {
+        ALL = DataBridge.resetConditionTypes();
+        showToast('已恢复默认');
+        render();
+    }
+}
+
+function openModal() { document.getElementById('editModal').classList.remove('hidden'); }
+function closeModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+// 启动
+window.addEventListener('DOMContentLoaded', load);
+// iframe 内也可通过 window.parent 间接触发（顶层 DataBridge 是同一个）
+</script>
+</body>
+</html>

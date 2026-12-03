@@ -36,7 +36,8 @@
         ENTERPRISE_PROFILE: 'ceyuan_enterprise_profile',         // 企业档案（能力诊断填写的企业信息与指标，供其他模块调取）
         SERVICE_CONTACT: 'ceyuan_service_contact',               // 客服与咨询配置（客服电话/在线咨询方式/服务时间/预约响应时效）
         MEMBERS:        'ceyuan_members',                        // 演示会员库（注册用户登记：企业/个人、会员等级、注册时间，供驾驶舱统计）
-        AI_GUARD:       'ceyuan_ai_guard_config'                 // AI 问答规范（敏感词/意图关键词/话术，后台系统设置维护 → 前台问答实时读取）
+        AI_GUARD:       'ceyuan_ai_guard_config',                // AI 问答规范（敏感词/意图关键词/话术，后台系统设置维护 → 前台问答实时读取）
+        CONDITION_TYPES:'ceyuan_condition_types'                 // 政策适用条件类型字典（运营配置 → 政策库条件引擎读取）
     };
 
     // ========== 默认客服与咨询配置 ==========
@@ -3800,6 +3801,59 @@
         return 'qa';
     }
 
+    // ========== 政策适用条件类型字典 ==========
+    // 每条：key 唯一标识、label 显示名、unit 单位、type 数据类型(number/select/text)、operators 运算符或枚举可选项
+    const DEFAULT_CONDITION_TYPES = {
+        duration:     { label:'企业成立年限', unit:'年',   type:'number', operators:['≥','≤','='] },
+        rdRatio:      { label:'研发费用占比', unit:'%',    type:'number', operators:['≥','≤','='] },
+        hiTechRatio:  { label:'高新产品收入占比', unit:'%', type:'number', operators:['≥','≤','='] },
+        ipOwned:      { label:'核心自主知识产权', unit:'',  type:'select', operators:['是','否'] },
+        scale:        { label:'企业规模',     unit:'',     type:'select', operators:['小微企业','中型企业','大型企业'] },
+        industry:     { label:'行业类型',     unit:'',     type:'select', operators:['信息技术','高端装备','生物医药','新材料','新能源','制造业','软件','全行业'] },
+        region:       { label:'注册地区',     unit:'',     type:'text',   operators:['=','包含'] },
+        employees:    { label:'员工人数',     unit:'人',   type:'number', operators:['≥','≤','='] },
+        rdInvest:     { label:'年度研发投入', unit:'万元', type:'number', operators:['≥','≤','='] },
+        revenue:      { label:'年度营业收入', unit:'万元', type:'number', operators:['≥','≤','='] },
+        netAssets:    { label:'净资产',       unit:'万元', type:'number', operators:['≥','≤','='] },
+        capital:      { label:'注册资本',     unit:'万元', type:'number', operators:['≥','≤','='] },
+        hiTechCert:   { label:'高新技术企业资质', unit:'', type:'select', operators:['是','否'] },
+        smeCert:      { label:'科技型中小企业', unit:'',   type:'select', operators:['是','否'] },
+        gazelleCert:  { label:'专精特新资质', unit:'',     type:'select', operators:['是','否','瞪羚','独角兽'] },
+        profit:       { label:'年度净利润',   unit:'万元', type:'number', operators:['≥','≤','='] },
+        taxRegion:    { label:'税收洼地',     unit:'',     type:'select', operators:['是','否'] },
+        exportRatio:  { label:'出口收入占比', unit:'%',    type:'number', operators:['≥','≤','='] }
+    };
+
+    function loadConditionTypes() {
+        const data = _read(KEYS.CONDITION_TYPES, null);
+        // 首次加载：把默认种子写入 localStorage，便于后续运营直接编辑
+        if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
+            _write(KEYS.CONDITION_TYPES, DEFAULT_CONDITION_TYPES);
+            return JSON.parse(JSON.stringify(DEFAULT_CONDITION_TYPES));
+        }
+        return data;
+    }
+    function saveConditionTypes(dict) {
+        if (!dict || typeof dict !== 'object') return false;
+        // 清理无效条目，确保每条都有必要字段
+        const cleaned = {};
+        Object.keys(dict).forEach(function(k) {
+            const v = dict[k];
+            if (!v || typeof v !== 'object' || !v.label) return;
+            cleaned[k] = {
+                label: String(v.label || ''),
+                unit: String(v.unit || ''),
+                type: ['number','select','text'].indexOf(v.type) > -1 ? v.type : 'text',
+                operators: Array.isArray(v.operators) ? v.operators.map(String).filter(Boolean) : []
+            };
+        });
+        return _write(KEYS.CONDITION_TYPES, cleaned);
+    }
+    function resetConditionTypes() {
+        _write(KEYS.CONDITION_TYPES, DEFAULT_CONDITION_TYPES);
+        return JSON.parse(JSON.stringify(DEFAULT_CONDITION_TYPES));
+    }
+
     // ========== 导出 API ==========
     global.DataBridge = {
         KEYS,
@@ -3818,6 +3872,7 @@
         DEFAULT_SERVICE_CONTACT,
         DEFAULT_CLUES,
         DEFAULT_MEMBERS,
+        DEFAULT_CONDITION_TYPES,
         CONTRIB_POINTS,
         // 读取
         loadPolicyDB,
@@ -3855,6 +3910,7 @@
         matchPoliciesForEnterprise,
         buildRadarProfileFromEnterprise,
         evaluatePolicyCondition,
+        loadConditionTypes,
         getSyncStatus,
         // 写入
         savePolicyDB,
@@ -3863,6 +3919,8 @@
         saveCostConfig,
         saveCashflowConfig,
         saveQualRules,
+        saveConditionTypes,
+        resetConditionTypes,
         saveDeclarationProjects,
         saveDeclarationSamples,
         saveDeclarationTemplates,
