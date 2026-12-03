@@ -15,6 +15,11 @@
         .scroll-thin::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.3); border-radius: 3px; }
         .tab-active { color:#2563eb; border-bottom-color:#2563eb; }
         .editor-field label { @apply block text-xs font-bold text-slate-600 mb-1; }
+        /* 手动创建琥珀色系补全：本地预编译 tailwind.css 未收录这些工具类 */
+        .accent-amber-600 { accent-color: #d97706; }
+        .border-amber-500 { border-color: #f59e0b !important; }
+        .add-proj-card-manual:hover { border-color: #fbbf24; background-color: rgba(255,251,235,.5); }
+        .add-proj-manual-select:focus { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.35); outline: none; background:#fff; }
     </style>
     <script>
         // 演示模式：未登录时自动注入演示账号，避免 iframe 并行加载时跳转中断
@@ -1575,7 +1580,9 @@
         // 提示条
         var hint = document.getElementById('addProjHint');
         if (hint) {
-            if (s === 1 && ADD_PROJ.mode === 'manual') hint.innerHTML = '<i class="fa fa-pencil mr-1 text-amber-400"></i>填好项目名称后点「创建项目」即可建空项目，随后在右侧编辑区「新增材料」逐条录入';
+            if (s === 1 && !ADD_PROJ.mode) hint.innerHTML = '<i class="fa fa-hand-pointer-o mr-1 text-amber-400"></i>请先选择创建方式：挂政策（自动读取材料）或手动创建（空项目后逐条录入）';
+            else if (s === 1 && ADD_PROJ.mode === 'manual' && !ADD_PROJ.typeKey) hint.innerHTML = '<i class="fa fa-hand-pointer-o mr-1 text-amber-400"></i>请先选择申报类型，再填写项目名称';
+            else if (s === 1 && ADD_PROJ.mode === 'manual') hint.innerHTML = '<i class="fa fa-pencil mr-1 text-amber-400"></i>填好项目名称后点「创建项目」即可建空项目，随后在右侧编辑区「新增材料」逐条录入';
             else if (s === 1) hint.innerHTML = '<i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>选类型后系统自动匹配政策库中所有同名政策（全国/省/市/区县）';
             else if (ADD_PROJ.mode === 'manual') hint.innerHTML = '<i class="fa fa-pencil mr-1 text-amber-400"></i>不挂政策也能创建：不勾选 AI 即建空项目，随后在右侧编辑区「新增材料」逐条录入';
             else hint.innerHTML = '<i class="fa fa-check-circle mr-1 text-emerald-400"></i>默认全选，可取消不需要挂接的政策；项目名称可在上一步修改';
@@ -1637,7 +1644,7 @@
         html += '</span></label>';
         // 手动创建
         html += '<label class="flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer transition-all '
-            + (ADD_PROJ.mode === 'manual' ? 'border-amber-500 bg-amber-50' : 'border-slate-200 hover:border-amber-400 hover:bg-amber-50/50') + '">';
+            + (ADD_PROJ.mode === 'manual' ? 'border-amber-500 bg-amber-50' : 'border-slate-200 add-proj-card-manual') + '">';
         html += '<input type="radio" name="addProjMatter" value="manual" onclick="addProjModeClick(\'manual\')" class="mt-0.5 accent-amber-600"'
             + (ADD_PROJ.mode === 'manual' ? ' checked' : '') + '>';
         html += '<span class="flex-1 min-w-0">';
@@ -1646,7 +1653,7 @@
         html += '</span></label>';
         html += '</div></div>';
 
-        // ===== 2. 挂政策模式：申报类型下拉 =====
+        // ===== 2. 申报类型（两种模式都要选；手动模式不依赖政策库是否收录该事项）=====
         if (ADD_PROJ.mode === 'policy') {
             html += '<div class="mb-3">';
             html += '<label class="block text-[11px] font-bold text-slate-600 mb-1.5">申报类型 <span class="text-rose-500">*</span></label>';
@@ -1655,10 +1662,28 @@
             html += '</select>';
             html += '<p class="text-[10px] text-slate-400 mt-1.5"><i class="fa fa-info-circle mr-1"></i>一个<b class="text-slate-700">申报类型 = 一个项目</b>（如"高新技术企业认定"这一个项目，挂全国+省+市+区县所有高企政策）。已存在的类型已置灰，到左侧列表点「AI 重生成」刷新材料包；全新业务类型才可新建。</p>';
             html += '</div>';
+        } else if (ADD_PROJ.mode === 'manual') {
+            // 手动模式：全部类型可选（政策库没收录也能建），已有项目的类型置灰，末尾兜底「其他/未分类事项」
+            var mopts = '';
+            PROJ_TYPE_TAGS.forEach(function(t) {
+                var existP = _findExistingProject(t.label, []);
+                var dis = !!existP;
+                var sel = ADD_PROJ.typeKey === t.key ? ' selected' : '';
+                mopts += '<option value="' + t.key + '"' + (dis ? ' disabled' : '') + sel + '>'
+                    + t.label + (existP ? '（已有项目，到列表点「AI 重生成」）' : '') + '</option>';
+            });
+            mopts += '<option value="__other__"' + (ADD_PROJ.typeKey === '__other__' ? ' selected' : '') + '>其他/未分类事项</option>';
+            html += '<div class="mb-3">';
+            html += '<label class="block text-[11px] font-bold text-slate-600 mb-1.5">申报类型 <span class="text-rose-500">*</span></label>';
+            html += '<select id="addProjManualTypeSelect" onchange="addProjOnManualTypeSelect(this.value)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none add-proj-manual-select">';
+            html += '<option value="">请选择申报类型…</option>' + mopts;
+            html += '</select>';
+            html += '<p class="text-[10px] text-slate-400 mt-1.5"><i class="fa fa-info-circle mr-1"></i>手动创建虽不挂政策，但仍需选择申报类型，用于项目归类、项目性质自动推断与列表筛选；列表没有的事项可选「其他/未分类事项」。</p>';
+            html += '</div>';
         }
 
-        // ===== 3. 项目名称（手动模式直接显示；挂政策模式选完类型后显示）=====
-        var showName = ADD_PROJ.mode === 'manual'
+        // ===== 3. 项目名称（选完申报类型后出现）=====
+        var showName = (ADD_PROJ.mode === 'manual' && !!ADD_PROJ.typeKey)
             || (ADD_PROJ.mode === 'policy' && (ADD_PROJ.typeKey || ADD_PROJ.groupKey));
         if (showName) {
             html += '<div class="mb-3">';
@@ -1762,16 +1787,49 @@
         ADD_PROJ.existName = null;
         addProjRender();
     }
-    // 点击「手动创建」：再次点击可取消（单选默认无法取消）
-    function addProjManualClick(el) {
+    // 手动模式选择申报类型：只做归类与性质推断，不匹配/挂接政策
+    function addProjOnManualTypeSelect(v) {
         if (!ADD_PROJ) return;
-        if (ADD_PROJ.mode === 'manual') {
-            ADD_PROJ.mode = null;
-            ADD_PROJ.aiGen = true;
-            addProjRender();
+        var prevKey = ADD_PROJ.typeKey;
+        ADD_PROJ.typeKey = v || null;
+        // 项目名称：为空、或仍是上一个类型的自动名时，跟随新类型；用户已手改的名称保留
+        var curName = String(ADD_PROJ.manualName || '').trim();
+        var prevTag = prevKey ? PROJ_TYPE_TAGS.find(function(t) { return t.key === prevKey; }) : null;
+        if (v && v !== '__other__') {
+            var tag = PROJ_TYPE_TAGS.find(function(t) { return t.key === v; });
+            if (tag && (!curName || (prevTag && curName === prevTag.label))) {
+                ADD_PROJ.manualName = tag.label;
+            }
+        }
+        addProjRenderStep1();
+    }
+    // 切换创建方式（挂政策 / 手动）。两个互斥 radio，点已选项不重复处理
+    function addProjModeClick(mode) {
+        if (!ADD_PROJ) return;
+        if (mode === ADD_PROJ.mode) return;
+        if (mode === 'manual') {
+            addProjPickManual();
             return;
         }
-        addProjPickManual();
+        // 切到挂政策模式：若已选类型则重新匹配政策；该类型无政策则提示并清空，避免 Step2 空政策
+        ADD_PROJ.mode = 'policy';
+        ADD_PROJ.aiGen = true;
+        if (ADD_PROJ.typeKey && ADD_PROJ.typeKey !== '__other__') {
+            var ptag = PROJ_TYPE_TAGS.find(function(t) { return t.key === ADD_PROJ.typeKey; });
+            var pmatched = ptag ? _matchPoliciesByType(ptag) : [];
+            if (pmatched.length) {
+                ADD_PROJ.groupKey = null;
+                ADD_PROJ.policies = pmatched.slice();
+                ADD_PROJ.selectedIds = pmatched.map(function(p) { return p.id; });
+            } else {
+                showToast('该类型政策库暂无政策，挂政策模式不可用，请换类型或改用手动创建', 'warn');
+                ADD_PROJ.typeKey = null;
+                ADD_PROJ.manualName = '';
+                ADD_PROJ.policies = [];
+                ADD_PROJ.selectedIds = [];
+            }
+        }
+        addProjRender();
     }
     function addProjPickManual() {
         if (!ADD_PROJ) return;
@@ -1930,7 +1988,7 @@
         if (!ADD_PROJ) return;
         var s = ADD_PROJ.step;
         if (s === 1) {
-            if (!ADD_PROJ.mode) { showToast('请选择一个申报类型，或手动创建', 'error'); return; }
+            if (!ADD_PROJ.mode) { showToast('请先选择创建方式（挂政策创建 / 手动创建）', 'error'); return; }
             if (!String(ADD_PROJ.manualName || '').trim()) { showToast('请填写项目名称', 'error'); return; }
             // 手动模式跳过 Step 2 的政策区，Step 2 只显示 AI 开关
             addProjStep(2);
@@ -1953,6 +2011,10 @@
 
     function addProjFinalize() {
         if (!ADD_PROJ) return;
+        if (ADD_PROJ.mode === 'manual' && !ADD_PROJ.typeKey) {
+            showToast('请先选择申报类型（列表没有可选「其他/未分类事项」）', 'error');
+            return;
+        }
         if (ADD_PROJ.mode === 'manual' && !String(ADD_PROJ.manualName || '').trim()) {
             showToast('请先填写项目名称', 'error');
             return;
@@ -1972,7 +2034,10 @@
                 addProjRender();
                 return;
             }
-            level = '国家级'; type = '资金补贴'; dept = ''; deadline = ''; subsidy = '';
+            level = '国家级';
+            // 项目性质按申报类型映射自动推断；「其他/未分类」回落到资金补贴
+            type = (ADD_PROJ.typeKey && ADD_PROJ.typeKey !== '__other__' && PROJ_TAG_NATURE_MAP[ADD_PROJ.typeKey]) || '资金补贴';
+            dept = ''; deadline = ''; subsidy = '';
             regions = [{ province: '全国', city: '', district: '' }];
             region = _primaryRegion(regions);
         } else {
@@ -2052,6 +2117,8 @@
         var newProj = {
             id: id,
             name: projectName,
+            // 业务申报类型 key 落盘：归类、列表筛选、项目性质推断都依赖它；「其他/未分类」存 null
+            typeKey: (ADD_PROJ.typeKey && ADD_PROJ.typeKey !== '__other__') ? ADD_PROJ.typeKey : null,
             level: level,
             type: type,
             status: ADD_PROJ.mode === 'manual' ? '待申报' : (_batchInfo((pols[0] && pols[0].batches) || []).status || '待申报'),
