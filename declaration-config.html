@@ -66,8 +66,17 @@
                     <div class="px-4 py-2 bg-gradient-to-r from-blue-50/60 to-indigo-50/60 border-b border-blue-100 text-[10px] leading-relaxed text-blue-700">
                         <i class="fa fa-lightbulb-o mr-1 text-blue-400"></i>推荐：点「新增项目」按类型标签（高企、专精特新…）选 → 自动搜政策 → AI 一键生成材料包。
                     </div>
-                    <div id="projectList" class="divide-y divide-slate-100 max-h-[calc(100vh-240px)] overflow-y-auto scroll-thin">
+                    <div class="px-3 py-2 border-b border-slate-100 bg-white/70">
+                        <!-- 搜索框 -->
+                        <div class="relative mb-1.5">
+                            <i class="fa fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 text-[11px]"></i>
+                            <input id="listSearch" type="text" placeholder="搜项目名 / 类型别名(高企、加计扣除) / 政策 / 主管部门…" class="w-full pl-7 pr-6 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] outline-none focus:ring-2 focus:ring-blue-300 focus:bg-white" oninput="onListFilterText(this.value)">
+                            <button onclick="document.getElementById('listSearch').value='';onListFilterText('');" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 text-[10px]">&times;</button>
+                        </div>
+                        <!-- 申报类型筛选下拉 -->
+                        <select id="listTypeFilter" onchange="onListFilterType(this.value)" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600 outline-none focus:ring-2 focus:ring-blue-300 focus:bg-white cursor-pointer"></select>
                     </div>
+                    <div id="projectList" class="divide-y divide-slate-100 max-h-[calc(100vh-340px)] overflow-y-auto scroll-thin"></div>
                 </div>
             </div>
 
@@ -108,7 +117,7 @@
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                 <button id="addProjPrevBtn" onclick="addProjBack()" class="hidden px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50"><i class="fa fa-arrow-left mr-1"></i>上一步</button>
                 <div class="text-[10.5px] text-slate-400" id="addProjHint">
-                    <i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>选申报事项后系统会自动拉齐政策库中同名的全国/省/市/区县政策
+                    <i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>一个<b class="text-slate-700">申报类型 = 一个项目</b>（如"高新技术企业认定"这一个项目，挂全国+省+市+区县所有高企政策）。已存在的类型已置灰，到左侧列表点「AI 重生成」刷新材料包；全新业务类型才可新建。
                 </div>
                 <button id="addProjNextBtn" onclick="addProjNext()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-100">下一步<i class="fa fa-arrow-right ml-1"></i></button>
             </div>
@@ -211,6 +220,8 @@
     let PROJECTS = [];
     let CURRENT_ID = null;
     let CURRENT_TAB = 'basic';
+    let LIST_FILTER_TEXT = '';
+    let LIST_FILTER_TYPE = '';
 
     const STATUS_OPTIONS = [
         { v:'申报中', c:'bg-green-50 text-green-600' },
@@ -220,6 +231,27 @@
     ];
     const LEVEL_OPTIONS = ['国家级', '省级', '市级'];
     const TYPE_OPTIONS = ['资金补贴', '税收减免', '资质认定', '资质入库'];
+    // 业务标签（PROJ_TYPE_TAGS.key）→ 项目性质（TYPE_OPTIONS）的稳定映射，避免每次靠关键词猜
+    const PROJ_TAG_NATURE_MAP = {
+        'gaoqi':'资质认定','zjtx':'资质认定','rdjj':'税收减免','rdbt':'资金补贴',
+        'kjzx':'资质入库','dlq':'资质认定','ssjh':'税收减免','zscq':'资质认定',
+        'jgsb':'资金补贴','cgzh':'资金补贴','szjj':'资金补贴','ipcj':'资质认定',
+        'rjqr':'资质认定','cxzxqx':'资质认定','gzlc':'资质认定'
+    };
+    function _syncProjectNatureFromTag(p) {
+        if (!p) return;
+        // 只对用户**手工覆盖过**的项目保留原值；初始 seed/空值/旧自动推断值 都按业务标签重新推断
+        if (p._natureManual) return;
+        var tag = _inferProjTag(p);
+        if (tag) p.typeKey = tag.key;
+        if (tag && PROJ_TAG_NATURE_MAP[tag.key]) {
+            p.type = PROJ_TAG_NATURE_MAP[tag.key];
+            p._natureAuto = true;
+            return;
+        }
+        p.type = _inferProjectType(p.name || '');
+        p._natureAuto = true;
+    }
     const ICON_COLORS = ['blue', 'emerald', 'orange', 'purple', 'indigo', 'cyan', 'amber'];
     const MATERIAL_COLORS = ['blue', 'orange', 'green', 'purple', 'indigo', 'amber', 'cyan'];
     // 申报项目所在省份选项（与政策库 region.province 命名风格保持一致：全称带省/市，或"全国"）
@@ -277,6 +309,22 @@
     }
     function _policyDeclKey(p) {
         return _declNameKey((p && p.declName) || _projDisplayName(p && p.name));
+    }
+
+    // 政策的人工申报类型标签 → 类型定义（用于项目归组与「已存在」判定）
+    function _projTagOf(p) {
+        var pt = String((p && p.projType) || '');
+        if (!pt || pt === 'other' || pt === '未分类') return null;
+        var tags = (typeof PROJ_TYPE_TAGS !== 'undefined' && PROJ_TYPE_TAGS) || [];
+        return tags.find(function(t) { return t.key === pt || t.label === pt; }) || null;
+    }
+
+    // 项目展示用的申报类型名称（优先显式 typeKey，其次按项目名推断）
+    function _projTypeLabel(p) {
+        var tags = (typeof PROJ_TYPE_TAGS !== 'undefined' && PROJ_TYPE_TAGS) || [];
+        var tag = (p && p.typeKey) ? tags.find(function(t) { return t.key === p.typeKey; }) : null;
+        if (!tag && p) tag = _inferProjTag(p);
+        return tag ? tag.label : '';
     }
 
     function _projDisplayName(name) {
@@ -370,19 +418,17 @@
                 && p.infoType !== '公示公告' && p.infoType !== '政策解读';
         });
 
-        // 合并依据：人工指定的项目归属优先；否则仅合并申报名称一致的政策，不做模糊匹配
+        // 合并依据：申报类型（人工标签）优先；未打类型标签时仅合并申报名称一致的政策，不做模糊匹配
         var groups = [];
         pols.forEach(function(p) {
-            var projectId = String(p.declProjectId || '');
-            var key = _policyDeclKey(p);
-            if (!projectId && !key) return;
+            var tag = _projTagOf(p);
+            var key = tag ? _declNameKey(tag.label) : _policyDeclKey(p);
+            if (!key) return;
             var g = null;
             for (var i = 0; i < groups.length; i++) {
-                if (projectId) {
-                    if (groups[i].projectId === projectId) { g = groups[i]; break; }
-                } else if (!groups[i].projectId && groups[i].key === key) { g = groups[i]; break; }
+                if (groups[i].key === key) { g = groups[i]; break; }
             }
-            if (!g) { g = { key: key, projectId: projectId, policies: [] }; groups.push(g); }
+            if (!g) { g = { key: key, tag: tag, policies: [] }; groups.push(g); }
             if (!g.policies.some(function(x) { return x.id === p.id; })) g.policies.push(p);
         });
 
@@ -402,24 +448,25 @@
             });
             var regions = _policyRegions(g.policies);
             var region = _primaryRegion(regions);
-            var projName = first.declName || _projDisplayName(first.name) || first.name;
+            var projName = (g.tag && g.tag.label) || first.declName || _projDisplayName(first.name) || first.name;
             var bi = _batchInfo(batches);
             var subsidy = _extractSubsidy(g.policies.map(function(x) { return x.content || ''; }).join('\n'));
 
-            // 归属优先级：人工指定项目 > 已有关联关系 > 申报名称与项目名称精确一致
-            var matches = [], preferred = null;
-            if (g.projectId) {
-                preferred = PROJECTS.find(function(p) { return p.id === g.projectId; }) || null;
-            }
-            // 已有关联关系同时用于合并旧版地区项目；有人工指定时仍以指定项目为准
-            var linkedMatches = PROJECTS.filter(function(p) {
+            // 归属优先级：已有关联关系 > 项目名称与归组键精确一致
+            var matches = PROJECTS.filter(function(p) {
                 return (p.policyIds || []).some(function(id) { return pids.indexOf(id) > -1; });
             });
-            matches = preferred ? [preferred].concat(linkedMatches.filter(function(p) { return p !== preferred; })) : linkedMatches;
             if (!matches.length && g.key) {
                 matches = PROJECTS.filter(function(p) { return _declNameKey(p.name) === g.key; });
             }
-            var matched = preferred || matches.find(function(p) { return p.source !== 'policy'; }) || matches[0] || null;
+            // 同申报类型的项目视为同一事项，政策自动归并到该类型下
+            if (!matches.length && g.tag) {
+                matches = PROJECTS.filter(function(p) {
+                    var t = _inferProjTag(p);
+                    return t && t.key === g.tag.key;
+                });
+            }
+            var matched = matches.find(function(p) { return p.source !== 'policy'; }) || matches[0] || null;
             if (matched) {
                 // 合并旧版按地区拆分出来的自动项目，保留通用材料和尚未存在的地区差异配置
                 matches.forEach(function(other) {
@@ -440,10 +487,9 @@
                     return matched.policyIds.indexOf(x.id) > -1;
                 }));
                 if (matched.source === 'policy') {
-                    // 人工归并只增加政策关联，不用地方申报名称替换项目标准名称
-                    if (!g.projectId) matched.name = projName || matched.name;
+                    matched.name = projName || matched.name;
                     matched.level = level;
-                    matched.type = _inferProjectType(first.name);
+                    _syncProjectNatureFromTag(matched);
                     matched.region = region;
                     matched.dept = depts.slice(0, 3).join('、') || matched.dept;
                     matched.deadline = bi.deadline || matched.deadline;
@@ -458,6 +504,9 @@
             var id = AUTO_PROJECT_PREFIX + (first.id || Date.now().toString(36));
             if (PROJECTS.some(function(p) { return p.id === id; })) return;
             if (_removedPolicyProjectIds().indexOf(id) > -1) return; // 运营主动删除过的自动项目不再重建
+            // 演示专用：3 种新业务类型由用户手动创建时才建项目，自动 sync 跳过 → 下拉里这 3 种永远可选
+            var DEMO_SKIP_AUTO = ['rjqr', 'cxzxqx', 'gzlc'];
+            if (g.tag && DEMO_SKIP_AUTO.indexOf(g.tag.key) > -1) return;
             PROJECTS.push({
                 id: id,
                 name: projName,
@@ -476,8 +525,12 @@
                 groups: [],
                 regionOverrides: {}
             });
+            _syncProjectNatureFromTag(PROJECTS[PROJECTS.length - 1]);
             created++;
         });
+
+        // 所有项目按当前业务标签同步一遍项目性质（历史数据回填；用户手工覆盖过的保留不变）
+        PROJECTS.forEach(_syncProjectNatureFromTag);
 
         // 关联政策已下线/删除的项目：标记而非删除，保留已配置的材料包
         PROJECTS.forEach(function(p) {
@@ -488,6 +541,36 @@
             p.policyMissing = alive.length === 0;
             if (p.source === 'policy') p.policyIds = alive.length ? alive : p.policyIds;
         });
+
+        // 同申报类型去重：自动同步项目并入同类型的人工/种子项目（保留人工项目的材料配置）
+        var mergedAuto = 0;
+        PROJECTS.slice().forEach(function(p) {
+            if (p.source !== 'policy') return;
+            var t = _inferProjTag(p);
+            if (!t) return;
+            var target = PROJECTS.find(function(x) {
+                if (x === p || x.source === 'policy') return false;
+                var xt = _inferProjTag(x);
+                return xt && xt.key === t.key;
+            });
+            if (!target) return;
+            var ids = target.policyIds || (target.policyIds = []);
+            (p.policyIds || []).forEach(function(id) { if (ids.indexOf(id) === -1) ids.push(id); });
+            var regs = target.regions || (target.regions = []);
+            (p.regions || []).forEach(function(r) {
+                if (!regs.some(function(x) { return x.province === r.province && x.city === r.city && x.district === r.district; })) regs.push(r);
+            });
+            // 人工项目尚未配置材料时，继承自动项目已生成的材料包
+            if ((!target.groups || !target.groups.length) && p.groups && p.groups.length) target.groups = p.groups;
+            target.regionOverrides = target.regionOverrides || {};
+            Object.keys(p.regionOverrides || {}).forEach(function(k) {
+                if (!target.regionOverrides[k]) target.regionOverrides[k] = p.regionOverrides[k];
+            });
+            if (CURRENT_ID === p.id) CURRENT_ID = target.id;
+            PROJECTS.splice(PROJECTS.indexOf(p), 1);
+            mergedAuto++;
+        });
+        linked += mergedAuto;
 
         try { DataBridge.saveDeclarationProjects(PROJECTS); } catch (e) {}
         if (!options.noRender) { renderList(); renderEditor(); }
@@ -515,13 +598,41 @@
             if (!p.policyIds || !p.policyIds.length) return 0;
             return p.policyIds.filter(function(id){ return !!_polMap[id]; }).length;
         }
-        box.innerHTML = PROJECTS.map(p => {
+        box.innerHTML = PROJECTS
+            .filter(function(p) {
+                // 关键词过滤
+                if (LIST_FILTER_TEXT) {
+                    var kw = LIST_FILTER_TEXT.toLowerCase();
+                    var hitName = (p.name || '').toLowerCase().indexOf(kw) > -1;
+                    var hitType = (_projTypeLabel(p) || '').toLowerCase().indexOf(kw) > -1;
+                    // 类型关键词别名（如"高企"能命中"高新技术企业认定"）
+                    var hitTypeKw = false;
+                    var pt = _inferProjTag(p);
+                    if (pt) hitTypeKw = (pt.kws || []).some(function(k) { return k.toLowerCase().indexOf(kw) > -1; });
+                    var hitDept = (p.dept || '').toLowerCase().indexOf(kw) > -1;
+                    var hitPol = (p.policyIds || []).some(function(id) {
+                        var pol = _polMap[id];
+                        return pol && (pol.name || '').toLowerCase().indexOf(kw) > -1;
+                    });
+                    if (!(hitName || hitType || hitTypeKw || hitDept || hitPol)) return false;
+                }
+                // 申报类型过滤
+                if (LIST_FILTER_TYPE) {
+                    var pt = _inferProjTag(p);
+                    if (!pt || pt.key !== LIST_FILTER_TYPE) return false;
+                }
+                return true;
+            })
+            .map(p => {
             const active = p.id === CURRENT_ID ? 'bg-blue-50 border-l-4 border-blue-500' : 'hover:bg-slate-50 border-l-4 border-transparent';
             const srcPol = _srcPolicyName(p);
             const srcPolCnt = _srcPolicyCount(p);
+            const typeLabel = _projTypeLabel(p);
+            const showTypeBadge = !!typeLabel;
             return `<div class="project-item ${active} cursor-pointer px-4 py-3 transition-all" onclick="selectProject('${p.id}')">
                 <div class="flex items-center mb-1">
                     <span class="text-sm font-bold text-slate-800 truncate flex-1">${p.name}</span>
+                    ${showTypeBadge ? `<span class="ml-1.5 px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-100 rounded text-[9.5px] font-bold flex-shrink-0" title="申报类型">${typeLabel}</span>` : ''}
                 </div>
                 ${srcPol ? `<div class="text-[10px] text-slate-400 truncate mb-0.5" title="挂接政策：${srcPol}${srcPolCnt>1 ? ' 等 '+srcPolCnt+' 份' : ''}">挂接 ${srcPolCnt} 份政策 · 《${srcPol}》</div>` : '<div class="text-[10px] text-slate-300 truncate mb-0.5">未挂接政策</div>'}
                 <div class="flex items-center justify-between mt-0.5">
@@ -529,7 +640,39 @@
                     ${p.policyIds && p.policyIds.length ? '<button onclick="event.stopPropagation(); regenerateProjectAI(\'' + p.id + '\')" class="text-[10px] px-2 py-0.5 rounded bg-purple-50 text-purple-600 font-bold hover:bg-purple-100 flex-shrink-0"><i class="fa fa-magic mr-0.5"></i>AI 重生成</button>' : ''}
                 </div>
             </div>`;
-        }).join('');
+        }).join('') || '<div class="px-4 py-10 text-center text-xs text-slate-400"><i class="fa fa-search mr-1 text-slate-300"></i>没有匹配的申报项目</div>';
+
+        // 渲染申报类型筛选下拉：全部 + 有项目的类型 + 未分类
+        var sel = document.getElementById('listTypeFilter');
+        if (sel) {
+            var counts = {};
+            PROJECTS.forEach(function(p) {
+                var tag = _inferProjTag(p);
+                var k = tag ? tag.key : '__other__';
+                counts[k] = (counts[k] || 0) + 1;
+            });
+            var html = '<option value="">全部类型（' + PROJECTS.length + ' 个项目）</option>';
+            PROJ_TYPE_TAGS.forEach(function(t) {
+                var c = counts[t.key] || 0;
+                if (c === 0) return; // 没项目的类型不进下拉
+                html += '<option value="' + t.key + '"' + (LIST_FILTER_TYPE === t.key ? ' selected' : '') + '>'
+                    + t.label + '（' + c + '）</option>';
+            });
+            if (counts['__other__']) {
+                html += '<option value="__other__"' + (LIST_FILTER_TYPE === '__other__' ? ' selected' : '') + '>'
+                    + '未分类（' + counts['__other__'] + '）</option>';
+            }
+            sel.innerHTML = html;
+        }
+    }
+
+    function onListFilterText(v) {
+        LIST_FILTER_TEXT = String(v || '').trim();
+        renderList();
+    }
+    function onListFilterType(key) {
+        LIST_FILTER_TYPE = String(key || '');
+        renderList();
     }
 
     function selectProject(id) {
@@ -620,7 +763,12 @@
             return `<div class="editor-field">
                 <label>${label}</label>
                 <select id="${id}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400" onchange="onFieldChange('${id}', this.value)">
-                    ${opts.options.map(o => `<option value="${o}" ${o===value?'selected':''}>${o}</option>`).join('')}
+                    ${opts.options.map(o => {
+                        var sep = String(o).indexOf('|');
+                        var optVal = sep > -1 ? String(o).substring(0, sep) : String(o);
+                        var optLab = sep > -1 ? String(o).substring(sep + 1) : String(o);
+                        return `<option value="${optVal}" ${optVal===value?'selected':''}>${optLab}</option>`;
+                    }).join('')}
                 </select>
             </div>`;
         }
@@ -647,6 +795,7 @@
         const fieldMap = {
             'f_name':'name','f_level':'level','f_type':'type','f_status':'status',
             'f_dept':'dept','f_deadline':'deadline','f_subsidy':'subsidy','f_applyUrl':'applyUrl',
+            'f_projtype':'typeKey',
             'f_province':'__region_province','f_city':'__region_city','f_district':'__region_district'
         };
         const key = fieldMap[id];
@@ -669,8 +818,18 @@
             } else if (key === '__region_district') {
                 if (!p.region) p.region = { province:'全国', city:'', district:'' };
                 p.region.district = val;
+            } else if (key === 'typeKey') {
+                p.typeKey = val || '';
+                // 业务申报类型切换后，项目性质自动按映射更新，并重置"用户手动覆盖"标记
+                if (val && PROJ_TAG_NATURE_MAP[val]) {
+                    p.type = PROJ_TAG_NATURE_MAP[val];
+                    p._natureManual = false;
+                }
+                _syncProjectNatureFromTag(p);
             } else {
                 p[key] = val;
+                // 用户手动覆盖「项目性质」后不再自动推断
+                if (key === 'type') { p._natureManual = true; p._natureAuto = false; }
             }
             renderList();
         }
@@ -721,6 +880,7 @@
             <div class="col-span-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5">
                 <div class="grid grid-cols-3 gap-x-4 gap-y-2.5">
                     ${roField('项目名称（申报名称）', p.name)}
+                    ${roField('业务申报类型', _projTypeLabel(p) || '—')}
                     ${roField('主管部门', p.dept)}
                     ${roField('申报截止', p.deadline)}
                     ${roField('政策级别', p.level)}
@@ -731,6 +891,7 @@
 
         const manualArea = `${sectionTitle('fa-pencil', '项目基本信息', '政策库未收录，需手工维护')}
             ${field('项目名称（申报名称）', 'f_name', p.name)}
+            ${field('业务申报类型', 'f_projtype', p.typeKey || '', 'select', {options: PROJ_TYPE_TAGS.map(function(t){ return t.key + '|' + t.label; }).concat(['|未分类'])})}
             ${field('主管部门', 'f_dept', p.dept)}
             ${field('申报截止', 'f_deadline', p.deadline)}
             ${field('政策级别', 'f_level', p.level, 'select', {options:LEVEL_OPTIONS})}
@@ -743,7 +904,8 @@
             <div class="grid grid-cols-2 gap-4">
                 ${isPolicy ? syncArea : manualArea}
                 ${sectionTitle('fa-edit', '需人工补充', '政策库不包含以下信息')}
-                ${field('申报类型', 'f_type', p.type, 'select', {options:TYPE_OPTIONS})}
+                ${field('项目性质', 'f_type', p.type, 'select', {options:TYPE_OPTIONS})}
+                <div class="col-span-2 text-[10.5px] text-slate-400 -mt-1"><i class="fa fa-info-circle mr-1"></i>项目性质根据业务申报类型自动推断（如高企→资质认定、加计扣除→税收减免）；如需调整可手动覆盖（覆盖后不再随业务类型自动切换）。</div>
                 <div class="col-span-2">${field('预计扶持金额', 'f_subsidy', p.subsidy, 'textarea', {rows:2})}</div>
                 <div class="col-span-2">
                     ${field('官方申报入口链接', 'f_applyUrl', p.applyUrl)}
@@ -775,7 +937,7 @@
             {v:'project.name', t:'项目/申报名称'}, {v:'project.level', t:'政策级别'},
             {v:'project.dept', t:'主管部门'}, {v:'project.subsidy', t:'预计扶持'},
             {v:'project.deadline', t:'申报截止'}, {v:'project.progress', t:'申报进度'},
-            {v:'project.type', t:'申报类型'}
+            {v:'project.type', t:'项目性质'}
         ]},
         { label:'材料数据', options:[ {v:'material.all', t:'全部材料清单'} ] }
     ];
@@ -785,7 +947,7 @@
         const region = p.region || { province:'全国', city:'' };
         const prov = region.province || '全国';
         const type = p.type || '';
-        const matchHint = `当前项目「${p.name}」申报省份 <b class="text-slate-800">${prov}${region.city?'/'+region.city:''}</b>，申报类型 <b class="text-slate-800">${type}</b>。一键生成申报书时按此匹配模板；下方为全部模板，可编辑。`;
+        const matchHint = `当前项目「${p.name}」申报省份 <b class="text-slate-800">${prov}${region.city?'/'+region.city:''}</b>，项目性质 <b class="text-slate-800">${type || '未分类'}</b>。一键生成申报书时按此匹配模板；下方为全部模板，可编辑。`;
         // 构建省份筛选选项（只包含已有模板的省份）
         const tplProvs = ['全部'];
         TEMPLATES.forEach(t => { const r = t.region || '通用'; if (tplProvs.indexOf(r) === -1) tplProvs.push(r); });
@@ -964,7 +1126,7 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div class="editor-field"><label>模板名称</label><input id="tpl_name" value="${t.name||''}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400"></div>
                     <div class="editor-field"><label>申报省份</label><select id="tpl_region" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400">${provOpts}</select></div>
-                    <div class="editor-field"><label>申报类型</label><select id="tpl_projectType" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400">${typeOpts}</select></div>
+                    <div class="editor-field"><label>项目性质</label><select id="tpl_projectType" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400">${typeOpts}</select></div>
                     <div class="col-span-3 editor-field"><label>封面标题模板（支持占位符 \${enterprise.name} \${project.name}）</label><input id="tpl_cover" value="${(t.cover&&t.cover.titleTpl)||''}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400"></div>
                 </div>
                 <div class="border-t border-slate-100 pt-3">
@@ -1299,7 +1461,7 @@
     var ADD_PROJ = null; // { step, mode:'policy'|'manual', view:'type'|'matter'|null, groupKey, policies, selectedIds, aiGen, manualName }
 
     // 常见申报事项类型 + 关键词规则：运营选类型后自动搜政策库匹配
-    // 匹配优先级：declProjectId 人工归属 > declName 申报名称精确 > name 政策名关键词
+    // 匹配优先级：projType 人工申报类型 > declName 申报名称精确 > name 政策名关键词
     var PROJ_TYPE_TAGS = [
         { key:'gaoqi',   label:'高新技术企业认定', icon:'fa-rocket', color:'blue',    kws:['高企','高新技术企业','高新技术认定','高新认定'] },
         { key:'zjtx',    label:'专精特新企业',     icon:'fa-star',    color:'indigo',  kws:['专精特新','小巨人','专精'] },
@@ -1312,7 +1474,10 @@
         { key:'jgsb',    label:'技术改造',         icon:'fa-cogs',    color:'teal',    kws:['技术改造','技改设备','技改项目'] },
         { key:'cgzh',    label:'科技成果转化',     icon:'fa-lightbulb',color:'pink',   kws:['科技成果转化','成果转化补贴','成果转化'] },
         { key:'szjj',    label:'数字经济',         icon:'fa-desktop', color:'sky',     kws:['数字经济','数字化转型','数字场景'] },
-        { key:'ipcj',    label:'集成电路',         icon:'fa-code',    color:'violet',  kws:['集成电路','芯片设计','流片'] }
+        { key:'ipcj',    label:'集成电路',         icon:'fa-code',    color:'violet',  kws:['集成电路','芯片设计','流片'] },
+        { key:'rjqr',    label:'软件企业认定',     icon:'fa-laptop',  color:'cyan',    kws:['软件企业','双软认定','软件认定','软件产品'] },
+        { key:'cxzxqx',  label:'创新型中小企业',   icon:'fa-sparkles',color:'rose',    kws:['创新型中小企业','创新型企业','创新型评价'] },
+        { key:'gzlc',    label:'绿色工厂/绿色制造',icon:'fa-leaf',   color:'emerald', kws:['绿色工厂','绿色制造','绿色低碳'] }
     ];
 
     function _matchPoliciesByType(tag) {
@@ -1353,63 +1518,6 @@
     }
     function addProjStep(n) { if (!ADD_PROJ) return; ADD_PROJ.step = n; addProjRender(); }
 
-    // 从政策库归组「申报事项」：与 syncProjectsFromPolicyLibrary 保持相同的归组规则
-    function _groupDeclMatters() {
-        var list = [];
-        try { list = DataBridge.loadPolicyLibrary() || []; } catch (e) { list = []; }
-        var pols = list.filter(function(p) {
-            return p && p.name && p.policyType === 'declaration'
-                && p.status !== 'draft' && p.status !== 'offline'
-                && p.infoType !== '公示公告' && p.infoType !== '政策解读';
-        });
-        var groups = [];
-        pols.forEach(function(p) {
-            var projectId = String(p.declProjectId || '');
-            var key = _policyDeclKey(p);
-            if (!projectId && !key) return;
-            var g = null;
-            for (var i = 0; i < groups.length; i++) {
-                if (projectId) {
-                    if (groups[i].projectId === projectId) { g = groups[i]; break; }
-                } else if (!groups[i].projectId && groups[i].key === key) { g = groups[i]; break; }
-            }
-            if (!g) {
-                g = { key: key, projectId: projectId, policies: [] };
-                groups.push(g);
-            }
-            if (!g.policies.some(function(x) { return x.id === p.id; })) g.policies.push(p);
-        });
-        groups.forEach(function(g) {
-            // 项目名：优先 declName 归一化，否则用第一条政策名去年份/括号
-            var first = g.policies[0];
-            g.displayName = (first.declName && _declNameKey(first.declName))
-                || _projDisplayName(first.name) || first.name;
-            // 地区覆盖
-            var regions = _policyRegions(g.policies);
-            g.regions = regions;
-            var national = regions.some(function(r) { return r.province === '全国'; });
-            var local = regions.filter(function(r) { return r.province !== '全国'; });
-            var labels = local.map(function(r) { return [r.province, r.city, r.district].filter(Boolean).join(' / '); });
-            g.regionText = (national ? '全国' : '')
-                + (national && local.length ? ' + ' : '')
-                + (labels.slice(0, 3).join('、') + (labels.length > 3 ? ' 等' : ''));
-            // 主管部门去重
-            var depts = [];
-            g.policies.forEach(function(x) {
-                if (x.dept && depts.indexOf(x.dept) === -1) depts.push(x.dept);
-            });
-            g.depts = depts;
-            // 是否已建项目（避免重复）
-            g.hasProject = false;
-            if (g.projectId) {
-                g.hasProject = PROJECTS.some(function(pr) { return pr.id === g.projectId; });
-            } else if (g.key) {
-                g.hasProject = PROJECTS.some(function(pr) { return _declNameKey(pr.name) === g.key; });
-            }
-        });
-        return groups;
-    }
-
     function _addProjEsc(s) {
         return String(s === undefined || s === null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1419,9 +1527,12 @@
         if (!ADD_PROJ) return;
         var s = ADD_PROJ.step;
         ['addProjStep1', 'addProjStep2'].forEach(function(id) {
-            document.getElementById(id).classList.add('hidden');
+            var el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
         });
-        document.getElementById('addProjStep' + s).classList.remove('hidden');
+        var curStep = document.getElementById('addProjStep' + s);
+        if (!curStep) return;
+        curStep.classList.remove('hidden');
         // 步骤指示器高亮（只剩两步）
         var labels = [
             { idx: 'addProjS1Idx', label: 'addProjS1Label' },
@@ -1429,28 +1540,46 @@
         ];
         labels.forEach(function(it, i) {
             var active = i + 1 <= s;
-            document.getElementById(it.idx).className = 'w-6 h-6 rounded-full font-bold flex items-center justify-center text-xs mr-1.5 '
+            var idxEl = document.getElementById(it.idx);
+            var lbEl = document.getElementById(it.label);
+            if (idxEl) idxEl.className = 'w-6 h-6 rounded-full font-bold flex items-center justify-center text-xs mr-1.5 '
                 + (active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-400');
-            document.getElementById(it.label).className = active ? 'font-bold text-slate-700' : 'text-slate-400';
+            if (lbEl) lbEl.className = active ? 'font-bold text-slate-700' : 'text-slate-400';
         });
         // 上一步按钮
         var prev = document.getElementById('addProjPrevBtn');
-        prev.className = 'px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50'
-            + (s === 1 ? ' hidden' : '');
-        // 复位底部按钮（AI 预览阶段会改写 onclick / disabled，这里每次渲染恢复默认）
-        prev.setAttribute('onclick', 'addProjBack()');
-        prev.innerHTML = '<i class="fa fa-arrow-left mr-1"></i>上一步';
+        if (prev) {
+            prev.className = 'px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50'
+                + (s === 1 ? ' hidden' : '');
+            // 复位底部按钮（AI 预览阶段会改写 onclick / disabled，这里每次渲染恢复默认）
+            prev.setAttribute('onclick', 'addProjBack()');
+            prev.innerHTML = '<i class="fa fa-arrow-left mr-1"></i>上一步';
+        }
         // 主按钮文案
         var next = document.getElementById('addProjNextBtn');
-        next.disabled = false;
-        next.setAttribute('onclick', 'addProjNext()');
-        if (s === 1) next.innerHTML = '下一步：确认政策<i class="fa fa-arrow-right ml-1"></i>';
-        else if (ADD_PROJ && ADD_PROJ.aiGen) next.innerHTML = '<i class="fa fa-magic mr-1"></i>AI 一键生成材料包';
-        else next.innerHTML = '<i class="fa fa-check mr-1"></i>仅创建项目';
+        if (next) {
+            next.disabled = false;
+            if (s === 1 && ADD_PROJ.mode === 'manual') {
+                // 手动创建：不需要下一步，填完名称直接建项目
+                next.setAttribute('onclick', 'addProjFinalize()');
+                next.innerHTML = '<i class="fa fa-check mr-1"></i>创建项目';
+            } else if (s === 1) {
+                next.setAttribute('onclick', 'addProjNext()');
+                next.innerHTML = '下一步：确认政策<i class="fa fa-arrow-right ml-1"></i>';
+            } else {
+                next.setAttribute('onclick', 'addProjNext()');
+                if (ADD_PROJ.aiGen) next.innerHTML = '<i class="fa fa-magic mr-1"></i>AI 一键生成材料包';
+                else next.innerHTML = '<i class="fa fa-check mr-1"></i>仅创建项目';
+            }
+        }
         // 提示条
         var hint = document.getElementById('addProjHint');
-        if (s === 1) hint.innerHTML = '<i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>选类型后系统自动匹配政策库中所有同名政策（全国/省/市/区县）';
-        else hint.innerHTML = '<i class="fa fa-check-circle mr-1 text-emerald-400"></i>默认全选，可取消不需要挂接的政策；项目名自动带出可修改';
+        if (hint) {
+            if (s === 1 && ADD_PROJ.mode === 'manual') hint.innerHTML = '<i class="fa fa-pencil mr-1 text-amber-400"></i>填好项目名称后点「创建项目」即可建空项目，随后在右侧编辑区「新增材料」逐条录入';
+            else if (s === 1) hint.innerHTML = '<i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>选类型后系统自动匹配政策库中所有同名政策（全国/省/市/区县）';
+            else if (ADD_PROJ.mode === 'manual') hint.innerHTML = '<i class="fa fa-pencil mr-1 text-amber-400"></i>不挂政策也能创建：不勾选 AI 即建空项目，随后在右侧编辑区「新增材料」逐条录入';
+            else hint.innerHTML = '<i class="fa fa-check-circle mr-1 text-emerald-400"></i>默认全选，可取消不需要挂接的政策；项目名称可在上一步修改';
+        }
         // 渲染当前步骤
         if (s === 1) addProjRenderStep1();
         else addProjRenderStep2();
@@ -1468,163 +1597,130 @@
         var otherGroups = _groupOtherDeclPolicies(usedIds);
         window._ADD_PROJ_OTHER = otherGroups;
 
-        var enabledTags = tagData.filter(function(d) { return d.pols.length; });
-        var emptyTags = tagData.filter(function(d) { return !d.pols.length; });
-
-        var html = '';
-        // 搜索框
-        html += '<div class="relative mb-2.5">';
-        html += '<i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>';
-        html += '<input type="text" id="addProjTypeSearch" oninput="addProjFilterTypes(this.value)" placeholder="搜索申报类型或政策名称…" class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white">';
-        html += '</div>';
-
-        // 类型列表
-        html += '<div id="addProjTypeRows" class="space-y-1.5 max-h-[44vh] overflow-y-auto scroll-thin pr-1">';
-        enabledTags.forEach(function(d, i) {
-            html += _addProjTypeRowHtml(d.tag, d.pols, i);
+        // ===== 下拉选项：已存在项目 或 暂无政策 → 置灰；有政策且无同类型项目才可选 =====
+        var opts = '';
+        tagData.forEach(function(d) {
+            var existP = _findExistingProject(d.tag.label, d.pols);
+            var dis = !d.pols.length || !!existP;
+            var suffix = !d.pols.length ? '（暂无政策）'
+                : (existP ? '（已有项目「' + existP.name + '」，到左侧列表点「AI 重生成」刷新材料包）'
+                : '（' + d.pols.length + ' 份政策）');
+            var sel = ADD_PROJ.typeKey === d.tag.key ? ' selected' : '';
+            opts += '<option value="' + _addProjEsc(d.tag.key) + '"' + (dis ? ' disabled' : '') + sel + '>'
+                + _addProjEsc(d.tag.label + suffix) + '</option>';
         });
         if (otherGroups.length) {
-            html += '<div class="pt-1.5 text-[10.5px] font-bold text-slate-500 flex items-center gap-1"><i class="fa fa-folder-o text-slate-400"></i>其他事项（政策库中未归入以上类型）</div>';
+            opts += '<option value="" disabled>──────── 其他事项 ────────</option>';
             otherGroups.forEach(function(g, i) {
-                html += _addProjOtherRowHtml(g, 100 + i);
+                var existP = _findExistingProject(g.label, g.pols);
+                var dis = !g.pols.length || !!existP;
+                var sel = ADD_PROJ.mode === 'policy' && ADD_PROJ.groupKey === g.key ? ' selected' : '';
+                opts += '<option value="other:' + i + '"' + (dis ? ' disabled' : '') + sel + '>'
+                    + _addProjEsc(g.label + (dis ? '（' + (existP ? '已有项目，到列表点「AI 重生成」' : '暂无政策') + '）' : '（' + g.pols.length + ' 份政策）')) + '</option>';
             });
         }
-        html += '<div id="addProjNoMatch" class="hidden px-3 py-6 text-center text-[11px] text-slate-400"><i class="fa fa-search mr-1"></i>没有匹配的类型或政策，可直接手动创建</div>';
-        html += '</div>';
 
-        // 暂无政策的类型（折叠）
-        if (emptyTags.length) {
-            html += '<div class="mt-2">';
-            html += '<button type="button" onclick="addProjToggleEmptyTypes()" class="w-full flex items-center justify-between px-1 py-1.5 text-[10.5px] text-slate-400 hover:text-slate-600">';
-            html += '<span>暂无政策的类型（' + emptyTags.length + '）</span><i class="fa fa-chevron-down text-[9px]" id="addProjEmptyChev"></i></button>';
-            html += '<div id="addProjEmptyTypes" class="hidden mt-1 space-y-1">';
-            emptyTags.forEach(function(d) {
-                html += '<div class="flex items-center gap-2.5 px-3 py-1.5 border border-slate-100 bg-slate-50 rounded-lg opacity-60">';
-                html += '<i class="fa ' + d.tag.icon + ' w-4 text-center text-[11px]" style="color:' + _typeColorHex(d.tag.color) + '"></i>';
-                html += '<span class="text-[11px] text-slate-500 flex-1">' + _addProjEsc(d.tag.label) + '</span>';
-                html += '<span class="text-[9.5px] text-slate-400">暂无政策</span></div>';
-            });
-            html += '</div></div>';
-        }
+        var html = '';
 
-        html += '<div class="mt-2 px-3 py-2 bg-blue-50 border border-blue-100 rounded-xl text-[10.5px] text-blue-700">';
-        html += '<i class="fa fa-info-circle mr-1"></i>点类型后自动匹配政策库中该类型下的全国/省/市/区县政策，支持 AI 一键生成材料包；点右侧箭头可先展开看具体政策。';
-        html += '</div>';
+        // ===== 1. 创建方式（前置：两个并列卡片）=====
+        html += '<div class="mb-3">';
+        html += '<label class="block text-[11px] font-bold text-slate-600 mb-1.5">创建方式 <span class="text-rose-500">*</span></label>';
+        html += '<div class="grid grid-cols-2 gap-2.5">';
+        // 挂政策创建
+        html += '<label class="flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer transition-all '
+            + (ADD_PROJ.mode === 'policy' ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50') + '">';
+        html += '<input type="radio" name="addProjMatter" value="policy" onclick="addProjModeClick(\'policy\')" class="mt-0.5 accent-blue-600"'
+            + (ADD_PROJ.mode === 'policy' ? ' checked' : '') + '>';
+        html += '<span class="flex-1 min-w-0">';
+        html += '<span class="block text-[12px] font-bold text-slate-800 flex items-center gap-1.5"><i class="fa fa-magic text-blue-500"></i>挂政策创建</span>';
+        html += '<span class="block text-[10px] text-slate-400 mt-0.5 leading-relaxed">创建后自动读取政策库相关材料信息，可再用 AI 一键生成材料包</span>';
+        html += '</span></label>';
+        // 手动创建
+        html += '<label class="flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer transition-all '
+            + (ADD_PROJ.mode === 'manual' ? 'border-amber-500 bg-amber-50' : 'border-slate-200 hover:border-amber-400 hover:bg-amber-50/50') + '">';
+        html += '<input type="radio" name="addProjMatter" value="manual" onclick="addProjModeClick(\'manual\')" class="mt-0.5 accent-amber-600"'
+            + (ADD_PROJ.mode === 'manual' ? ' checked' : '') + '>';
+        html += '<span class="flex-1 min-w-0">';
+        html += '<span class="block text-[12px] font-bold text-slate-800 flex items-center gap-1.5"><i class="fa fa-pencil text-amber-500"></i>手动创建</span>';
+        html += '<span class="block text-[10px] text-slate-400 mt-0.5 leading-relaxed">不挂政策，先建空项目，创建后在右侧编辑区「新增材料」逐条录入</span>';
+        html += '</span></label>';
+        html += '</div></div>';
 
-        // 已有项目提示 + 手动创建
-        var matters = _groupDeclMatters();
-        var existing = matters.filter(function(g) { return g.hasProject; });
-        if (existing.length) {
-            html += '<div class="mt-2 px-3 py-2 bg-emerald-50 border border-emerald-100 rounded-xl text-[10.5px] text-emerald-700">';
-            html += '<i class="fa fa-check-circle mr-1 text-emerald-500"></i>已有 <b>' + existing.length + ' 个事项</b>在项目列表中。';
-            html += '如需加新政策（如 2027 年新批次）：政策库录入→归入该项目→打开项目编辑页重新 AI 生成即可';
+        // ===== 2. 挂政策模式：申报类型下拉 =====
+        if (ADD_PROJ.mode === 'policy') {
+            html += '<div class="mb-3">';
+            html += '<label class="block text-[11px] font-bold text-slate-600 mb-1.5">申报类型 <span class="text-rose-500">*</span></label>';
+            html += '<select id="addProjTypeSelect" onchange="addProjOnTypeSelect(this.value)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white">';
+            html += '<option value="">请选择申报类型…</option>' + opts;
+            html += '</select>';
+            html += '<p class="text-[10px] text-slate-400 mt-1.5"><i class="fa fa-info-circle mr-1"></i>一个<b class="text-slate-700">申报类型 = 一个项目</b>（如"高新技术企业认定"这一个项目，挂全国+省+市+区县所有高企政策）。已存在的类型已置灰，到左侧列表点「AI 重生成」刷新材料包；全新业务类型才可新建。</p>';
             html += '</div>';
         }
-        // 手动创建
-        html += '<div class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200">';
-        html += '<label class="flex items-start gap-3 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:border-amber-400 hover:bg-amber-50/50 transition-all '
-            + (ADD_PROJ.mode === 'manual' ? 'border-amber-500 bg-amber-50' : '') + '">';
-        html += '<input type="radio" name="addProjMatter" value="__manual__" onchange="addProjPickManual()" class="mt-0.5 accent-amber-600">';
-        html += '<span class="flex-1 min-w-0">';
-        html += '<span class="block text-[12px] font-bold text-slate-800 flex items-center gap-2"><i class="fa fa-pencil text-amber-500"></i>手动创建（政策库暂无此事项）</span>';
-        html += '</span></label>';
-        html += '</div>';
+
+        // ===== 3. 项目名称（手动模式直接显示；挂政策模式选完类型后显示）=====
+        var showName = ADD_PROJ.mode === 'manual'
+            || (ADD_PROJ.mode === 'policy' && (ADD_PROJ.typeKey || ADD_PROJ.groupKey));
+        if (showName) {
+            html += '<div class="mb-3">';
+            html += '<label class="block text-[11px] font-bold text-slate-600 mb-1.5">项目名称 <span class="text-rose-500">*</span></label>';
+            html += '<input type="text" value="' + _addProjEsc(ADD_PROJ.manualName || '') + '" oninput="ADD_PROJ.manualName=this.value" '
+                + 'placeholder="' + (ADD_PROJ.mode === 'manual' ? '请输入项目名称，如：XX市智能制造示范企业' : '默认取申报类型名称，可按年度/事项修改') + '" '
+                + 'class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white">';
+            html += ADD_PROJ.mode === 'manual'
+                ? '<p class="text-[10px] text-slate-400 mt-1.5"><i class="fa fa-pencil text-slate-300 mr-1"></i>填好名称后点下方「创建项目」，建好后在右侧编辑区「新增材料」</p>'
+                : '<p class="text-[10px] text-slate-400 mt-1.5"><i class="fa fa-pencil text-slate-300 mr-1"></i>默认填充申报类型名称，可改为「2026年度高新技术企业认定」等</p>';
+            html += '</div>';
+        }
 
         box.innerHTML = html;
     }
 
-    // 查找该类型下是否已有对应项目（政策已归入 或 项目名一致）
+    // 下拉选择申报类型
+    function addProjOnTypeSelect(v) {
+        if (!ADD_PROJ) return;
+        if (!v) {
+            // 仍停留在挂政策模式，仅清掉已选类型（不再把 mode 置空）
+            ADD_PROJ.typeKey = null;
+            ADD_PROJ.groupKey = null;
+            ADD_PROJ.manualName = '';
+            ADD_PROJ.policies = [];
+            ADD_PROJ.selectedIds = [];
+            addProjRenderStep1();
+            return;
+        }
+        if (v.indexOf('other:') === 0) {
+            var idx = parseInt(v.slice(6), 10);
+            var g = (window._ADD_PROJ_OTHER || [])[idx];
+            if (!g) return;
+            ADD_PROJ.mode = 'policy';
+            ADD_PROJ.typeKey = null;
+            ADD_PROJ.groupKey = g.key;
+            ADD_PROJ.manualName = g.label;
+            ADD_PROJ.policies = g.pols.slice();
+            ADD_PROJ.selectedIds = g.pols.map(function(p) { return p.id; });
+            ADD_PROJ.existId = null;
+            ADD_PROJ.existName = null;
+            addProjRenderStep1();
+            return;
+        }
+        addProjPickType(v);
+    }
+
+    // 查找是否已有同业务类型的项目（typeKey 精确匹配优先，项目名精确匹配兜底）。
+    // 一个业务事项 = 一个项目（如所有高企政策挂一个项目"高新技术企业认定"），所以类型命中就置灰。
     function _findExistingProject(label, pols) {
-        for (var i = 0; i < (pols || []).length; i++) {
-            var dp = pols[i].declProjectId;
-            if (!dp) continue;
-            var pj = PROJECTS.find(function(x) { return x.id === dp; });
-            if (pj) return pj;
+        var tag = PROJ_TYPE_TAGS.find(function(t) { return t.label === label; });
+        if (tag) {
+            var byType = PROJECTS.find(function(x) {
+                var xt = _inferProjTag(x);
+                return xt && xt.key === tag.key;
+            });
+            if (byType) return byType;
         }
         var key = _declNameKey(label);
-        if (!key) return null;
-        return PROJECTS.find(function(x) { return _declNameKey(x.name) === key; }) || null;
+        return key ? (PROJECTS.find(function(x) { return _declNameKey(x.name) === key; }) || null) : null;
     }
 
-    // 类型行（可展开查看政策）
-    function _addProjTypeRowHtml(tag, pols, idx) {
-        var selected = ADD_PROJ.typeKey === tag.key && ADD_PROJ.mode === 'policy';
-        var regions = _addProjRegionSummary(pols);
-        var existP = _findExistingProject(tag.label, pols);
-        var search = [tag.label, tag.key].concat(tag.kws || []).concat(pols.map(function(p) { return p.name + ' ' + (p.declName || ''); })).join(' ');
-        var r = '';
-        r += '<div class="addproj-type-row" data-search="' + _addProjEsc(search) + '">';
-        r += '<div class="flex items-center gap-2.5 px-3 py-2 border rounded-xl cursor-pointer transition-all '
-            + (selected ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 hover:border-blue-300 hover:bg-blue-50/40')
-            + '" onclick="addProjPickType(\'' + _addProjEsc(tag.key) + '\')">';
-        r += '<i class="fa ' + tag.icon + ' w-5 text-center text-sm" style="color:' + _typeColorHex(tag.color) + '"></i>';
-        r += '<div class="flex-1 min-w-0">';
-        r += '<div class="text-xs font-bold text-slate-700 truncate flex items-center gap-1.5">' + _addProjEsc(tag.label)
-            + (existP ? '<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold shrink-0">已存在</span>' : '')
-            + '</div>';
-        r += '<div class="text-[9.5px] text-slate-400 truncate">' + pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '')
-            + (existP ? ' · <span class="text-emerald-500">点击合并：同材料不覆盖，新材料追加</span>' : '') + '</div>';
-        r += '</div>';
-        r += '<button type="button" onclick="event.stopPropagation(); addProjToggleExpand(' + idx + ')" class="w-6 h-6 rounded-lg hover:bg-white text-slate-400 flex items-center justify-center shrink-0"><i class="fa fa-chevron-down text-[9px] transition-transform" id="addProjChev' + idx + '"></i></button>';
-        r += '</div>';
-        r += '<div id="addProjExp' + idx + '" class="hidden pl-10 pr-3 pt-1 pb-2 space-y-0.5">';
-        pols.forEach(function(p) { r += _addProjPolicyLineHtml(p); });
-        r += '</div></div>';
-        return r;
-    }
-
-    // 其他事项行
-    function _addProjOtherRowHtml(g, idx) {
-        var selected = ADD_PROJ.groupKey === g.key && ADD_PROJ.mode === 'policy';
-        var regions = _addProjRegionSummary(g.pols);
-        var existP = _findExistingProject(g.label, g.pols);
-        var search = [g.label].concat(g.pols.map(function(p) { return p.name + ' ' + (p.declName || ''); })).join(' ');
-        var r = '';
-        r += '<div class="addproj-type-row" data-search="' + _addProjEsc(search) + '">';
-        r += '<div class="flex items-center gap-2.5 px-3 py-2 border rounded-xl cursor-pointer transition-all '
-            + (selected ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 hover:border-blue-300 hover:bg-blue-50/40')
-            + '" onclick="addProjPickOther(\'' + _addProjEsc(g.key) + '\')">';
-        r += '<i class="fa fa-folder-o w-5 text-center text-sm text-slate-400"></i>';
-        r += '<div class="flex-1 min-w-0">';
-        r += '<div class="text-xs font-bold text-slate-700 truncate flex items-center gap-1.5">' + _addProjEsc(g.label)
-            + (existP ? '<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold shrink-0">已存在</span>' : '')
-            + '</div>';
-        r += '<div class="text-[9.5px] text-slate-400 truncate">' + g.pols.length + ' 份政策' + (regions ? ' · ' + _addProjEsc(regions) : '')
-            + (existP ? ' · <span class="text-emerald-500">点击合并：同材料不覆盖，新材料追加</span>' : '') + '</div>';
-        r += '</div>';
-        r += '<button type="button" onclick="event.stopPropagation(); addProjToggleExpand(' + idx + ')" class="w-6 h-6 rounded-lg hover:bg-white text-slate-400 flex items-center justify-center shrink-0"><i class="fa fa-chevron-down text-[9px] transition-transform" id="addProjChev' + idx + '"></i></button>';
-        r += '</div>';
-        r += '<div id="addProjExp' + idx + '" class="hidden pl-10 pr-3 pt-1 pb-2 space-y-0.5">';
-        g.pols.forEach(function(p) { r += _addProjPolicyLineHtml(p); });
-        r += '</div></div>';
-        return r;
-    }
-
-    function _addProjPolicyLineHtml(p) {
-        var rg = p.region || {};
-        var region = [rg.province, rg.city, rg.district].filter(Boolean).join(' / ') || '全国';
-        var lvl = ['国家级', '省级', '市级', '区县级'][policySpecificity(p)] || '国家级';
-        return '<div class="flex items-center gap-1.5 text-[10.5px] text-slate-500 py-0.5">'
-            + '<i class="fa fa-file-o text-slate-300 text-[9px]"></i>'
-            + '<span class="truncate flex-1" title="' + _addProjEsc(p.name) + '">' + _addProjEsc(p.name) + '</span>'
-            + '<span class="text-slate-400 shrink-0">' + _addProjEsc(region) + ' · ' + lvl + '</span></div>';
-    }
-
-    // 政策覆盖地区摘要（全国 + 省）
-    function _addProjRegionSummary(pols) {
-        var provs = [], hasNational = false;
-        (pols || []).forEach(function(p) {
-            var r = p.region || {};
-            var pv = String(r.province || '全国');
-            if (!pv || pv === '全国') hasNational = true;
-            else if (provs.indexOf(pv) === -1) provs.push(pv);
-        });
-        var arr = (hasNational ? ['全国'] : []).concat(provs);
-        if (arr.length > 3) return arr.slice(0, 3).join('/') + ' 等';
-        return arr.join('/');
-    }
-
-    // 归集未命中内置类型的政策 → 「其他事项」
     function _groupOtherDeclPolicies(usedIds) {
         var lib = [];
         try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
@@ -1647,68 +1743,8 @@
         return order.map(function(k) { return map[k]; }).sort(function(a, b) { return b.pols.length - a.pols.length; });
     }
 
-    // 搜索过滤类型行
-    function addProjFilterTypes(q) {
-        q = String(q || '').trim().toLowerCase();
-        var rows = document.querySelectorAll('#addProjTypeRows .addproj-type-row');
-        var visible = 0;
-        for (var i = 0; i < rows.length; i++) {
-            var t = String(rows[i].getAttribute('data-search') || '').toLowerCase();
-            var show = !q || t.indexOf(q) > -1;
-            rows[i].style.display = show ? '' : 'none';
-            if (show) visible++;
-        }
-        var nm = document.getElementById('addProjNoMatch');
-        if (nm) nm.classList.toggle('hidden', visible > 0);
-    }
-
-    // 展开/收起某行的政策明细
-    function addProjToggleExpand(idx) {
-        var el = document.getElementById('addProjExp' + idx);
-        if (!el) return;
-        el.classList.toggle('hidden');
-        var ic = document.getElementById('addProjChev' + idx);
-        if (ic) ic.classList.toggle('rotate-180');
-    }
-
-    // 展开/收起「暂无政策的类型」
-    function addProjToggleEmptyTypes() {
-        var el = document.getElementById('addProjEmptyTypes');
-        var ic = document.getElementById('addProjEmptyChev');
-        if (!el) return;
-        el.classList.toggle('hidden');
-        if (ic) ic.classList.toggle('rotate-180');
-    }
-
-    // 选中「其他事项」分组
-    function addProjPickOther(key) {
-        if (!ADD_PROJ) return;
-        var g = (window._ADD_PROJ_OTHER || []).find(function(x) { return x.key === key; });
-        if (!g || !g.pols.length) return;
-        ADD_PROJ.mode = 'policy';
-        ADD_PROJ.typeKey = null;
-        ADD_PROJ.groupKey = key;
-        ADD_PROJ.policies = g.pols.slice();
-        ADD_PROJ.selectedIds = g.pols.map(function(p) { return p.id; });
-        var existG = _findExistingProject(g.label, g.pols);
-        ADD_PROJ.existId = existG ? existG.id : null;
-        ADD_PROJ.existName = existG ? existG.name : null;
-        addProjRender();
-    }
-
-    // 辅助：类型标签 color 到 hex（给内联 style 用）
-    function _typeColorHex(c) {
-        var m = {
-            blue:'#3b82f6', indigo:'#6366f1', emerald:'#10b981', orange:'#f97316',
-            cyan:'#06b6d4', amber:'#f59e0b', green:'#22c55e', purple:'#a855f7',
-            teal:'#14b8a6', pink:'#ec4899', sky:'#0ea5e9', violet:'#8b5cf6'
-        };
-        return m[c] || '#3b82f6';
-    }
-    function addProjSwitchView(v) {
-        if (!ADD_PROJ) return;
-        ADD_PROJ.view = v;
-        addProjRender();
+    function addProjTypeDisabled() {
+        showToast('该申报类型已有项目：请在「政策库」把同类型政策的「申报类型」设为该类型，再打开项目编辑页重新 AI 生成即可追加材料', 'warn');
     }
     function addProjPickType(key) {
         if (!ADD_PROJ) return;
@@ -1719,32 +1755,37 @@
         ADD_PROJ.mode = 'policy';
         ADD_PROJ.typeKey = key;
         ADD_PROJ.groupKey = null;
+        ADD_PROJ.manualName = tag.label;
         ADD_PROJ.policies = matched.slice();
         ADD_PROJ.selectedIds = matched.map(function(p) { return p.id; });
-        var existT = _findExistingProject(tag.label, matched);
-        ADD_PROJ.existId = existT ? existT.id : null;
-        ADD_PROJ.existName = existT ? existT.name : null;
+        ADD_PROJ.existId = null;
+        ADD_PROJ.existName = null;
         addProjRender();
     }
-    function addProjPickMatter(key) {
+    // 点击「手动创建」：再次点击可取消（单选默认无法取消）
+    function addProjManualClick(el) {
         if (!ADD_PROJ) return;
-        ADD_PROJ.mode = 'policy';
-        ADD_PROJ.typeKey = null;
-        ADD_PROJ.groupKey = key;
-        ADD_PROJ.view = 'matter';
-        var groups = _groupDeclMatters();
-        var g = groups.find(function(x) { return x.key === key; });
-        ADD_PROJ.policies = g ? g.policies.slice() : [];
-        ADD_PROJ.selectedIds = ADD_PROJ.policies.map(function(p) { return p.id; });
-        addProjRender();
+        if (ADD_PROJ.mode === 'manual') {
+            ADD_PROJ.mode = null;
+            ADD_PROJ.aiGen = true;
+            addProjRender();
+            return;
+        }
+        addProjPickManual();
     }
     function addProjPickManual() {
         if (!ADD_PROJ) return;
+        // 保留已填写的项目名称（为空时用已选类型名兜底），不清空运营已输入的内容
+        var keepName = String(ADD_PROJ.manualName || '').trim();
+        if (!keepName && ADD_PROJ.typeKey) {
+            var t = PROJ_TYPE_TAGS.find(function(x) { return x.key === ADD_PROJ.typeKey; });
+            keepName = t ? t.label : '';
+        }
         ADD_PROJ.mode = 'manual';
-        ADD_PROJ.typeKey = null;
-        ADD_PROJ.groupKey = null;
+        ADD_PROJ.manualName = keepName;
         ADD_PROJ.policies = [];
         ADD_PROJ.selectedIds = [];
+        ADD_PROJ.aiGen = false;
         ADD_PROJ.existId = null;
         ADD_PROJ.existName = null;
         addProjRender();
@@ -1754,26 +1795,27 @@
         var box = document.getElementById('addProjStep2');
         var pols = ADD_PROJ.policies;
 
-        // 项目名自动推导
+        // 项目名（Step1 已填写）
         var typeTag = ADD_PROJ.typeKey ? PROJ_TYPE_TAGS.find(function(t) { return t.key === ADD_PROJ.typeKey; }) : null;
         var autoName = (typeTag && typeTag.label) || (pols[0] && pols[0].declName) || (pols[0] && pols[0].name) || '';
         var editName = ADD_PROJ.manualName || autoName || '';
 
         var html = '';
-        // ===== 项目名 + AI 开关（顶部始终显示）=====
+        // ===== 项目名（只读展示）+ AI 开关 =====
         html += '<div class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl mb-3">';
-        html += '<div class="flex items-center gap-2 mb-2">';
-        html += '<label class="text-[11px] font-bold text-slate-600 w-16 flex-shrink-0">项目名称</label>';
-        html += '<input type="text" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-400" ';
-        html += 'value="' + _addProjEsc(editName) + '" oninput="ADD_PROJ.manualName=this.value" ';
-        html += ADD_PROJ.mode !== 'manual' ? 'placeholder="自动推导，可修改"' : 'placeholder="请输入项目名"';
-        html += '>';
-        if (ADD_PROJ.mode !== 'manual') html += '<i class="fa fa-magic text-blue-400 text-[11px]" title="AI 自动推导"></i>';
+        html += '<div class="flex items-center gap-2 mb-2 text-[11px]">';
+        html += '<span class="font-bold text-slate-600 flex-shrink-0">项目名称</span>';
+        html += '<span class="font-bold text-slate-800 truncate">' + _addProjEsc(editName || '—') + '</span>';
+        html += '<button type="button" onclick="addProjStep(1)" class="ml-auto text-[10px] text-blue-600 hover:underline flex-shrink-0"><i class="fa fa-pencil mr-0.5"></i>修改</button>';
         html += '</div>';
         html += '<label class="flex items-center gap-2 cursor-pointer">';
-        html += '<input type="checkbox" checked onchange="addProjToggleAi(this.checked)" class="w-3.5 h-3.5 accent-purple-600">';
+        html += '<input type="checkbox" ' + (ADD_PROJ.aiGen ? 'checked' : '') + ' onchange="addProjToggleAi(this.checked)" class="w-3.5 h-3.5 accent-purple-600">';
         html += '<span class="text-[11px] font-bold text-slate-700"><i class="fa fa-magic text-purple-500 mr-0.5"></i>AI 一键生成材料包</span>';
-        html += '<span class="text-[10px] text-slate-400">· 基于勾选政策，自动合并申报条件 → 生成通用材料清单 + 地区差异</span>';
+        html += '<span class="text-[10px] text-slate-400">'
+            + (ADD_PROJ.mode === 'manual'
+                ? '· 勾选生成通用材料模板；不勾选则建空项目，创建后在右侧「新增材料」逐条录入'
+                : '· 基于勾选政策，自动合并申报条件 → 生成通用材料清单 + 地区差异')
+            + '</span>';
         html += '</label>';
         html += '</div>';
 
@@ -1866,13 +1908,20 @@
         // AI 生成开关（始终显示，默认开）
         html += '<div class="px-4 py-3 border border-slate-200 rounded-xl">';
         html += '<label class="flex items-center gap-3 cursor-pointer">';
-        html += '<input type="checkbox" checked onchange="addProjToggleAi(this.checked)" class="w-4 h-4 accent-blue-600">';
+        html += '<input type="checkbox" ' + (ADD_PROJ.aiGen ? 'checked' : '') + ' onchange="addProjToggleAi(this.checked)" class="w-4 h-4 accent-blue-600">';
         html += '<div class="flex-1">';
         html += '<div class="text-sm font-bold text-slate-800 flex items-center gap-1.5"><i class="fa fa-magic text-purple-500"></i>AI 一键生成材料包</div>';
-        html += '<div class="text-[10.5px] text-slate-500 mt-0.5">勾选后，AI 基于以上政策自动合并申报条件、生成全国通用材料清单 + 各地区差异；可后续再调整</div>';
+        var aiDesc = ADD_PROJ.mode === 'manual'
+            ? '勾选后会生成一份通用材料模板（不含地区差异），可再在右侧编辑区增删调整；不勾选则直接建空项目'
+            : '勾选后，AI 基于以上政策自动合并申报条件、生成全国通用材料清单 + 各地区差异；可后续再调整';
+        html += '<div class="text-[10.5px] text-slate-500 mt-0.5">' + aiDesc + '</div>';
         html += '</div></label>';
         html += '</div>';
-        html += '<div class="mt-3 text-[10px] text-slate-400 text-center">点「完成创建」即可——项目先建好，材料包由 AI 生成</div>';
+        if (ADD_PROJ.mode === 'manual' && !ADD_PROJ.aiGen) {
+            html += '<div class="mt-3 text-[10px] text-slate-400 text-center">点下方「仅创建项目」即可建空项目，随后在右侧编辑区点「新增材料」逐条录入</div>';
+        } else {
+            html += '<div class="mt-3 text-[10px] text-slate-400 text-center">点「完成创建」即可——项目先建好，材料包由 AI 生成</div>';
+        }
 
         box.innerHTML = html;
     }
@@ -1882,7 +1931,8 @@
         var s = ADD_PROJ.step;
         if (s === 1) {
             if (!ADD_PROJ.mode) { showToast('请选择一个申报类型，或手动创建', 'error'); return; }
-            // 手动模式跳过 Step 2 的政策区，Step 2 只显示项目名+AI开关
+            if (!String(ADD_PROJ.manualName || '').trim()) { showToast('请填写项目名称', 'error'); return; }
+            // 手动模式跳过 Step 2 的政策区，Step 2 只显示 AI 开关
             addProjStep(2);
             return;
         }
@@ -1903,12 +1953,25 @@
 
     function addProjFinalize() {
         if (!ADD_PROJ) return;
+        if (ADD_PROJ.mode === 'manual' && !String(ADD_PROJ.manualName || '').trim()) {
+            showToast('请先填写项目名称', 'error');
+            return;
+        }
         // 1. 收集数据
         var pols = ADD_PROJ.policies.filter(function(p) { return ADD_PROJ.selectedIds.indexOf(p.id) > -1; });
         var first = pols[0];
         var projectName, level, type, dept, deadline, subsidy, regions, region;
         if (ADD_PROJ.mode === 'manual') {
             projectName = (ADD_PROJ.manualName && ADD_PROJ.manualName.trim()) || '新增申报项目';
+            // 手动创建也做同名拦截
+            var mk = _declNameKey(projectName);
+            var mdup = mk && PROJECTS.find(function(x) { return _declNameKey(x.name) === mk; });
+            if (mdup) {
+                showToast('已存在同名项目「' + mdup.name + '」，请换一个名称', 'error');
+                ADD_PROJ.manualName = projectName + '（副本）';
+                addProjRender();
+                return;
+            }
             level = '国家级'; type = '资金补贴'; dept = ''; deadline = ''; subsidy = '';
             regions = [{ province: '全国', city: '', district: '' }];
             region = _primaryRegion(regions);
@@ -1920,13 +1983,22 @@
                 || _projDisplayName(first && first.name)
                 || '新申报项目';
             projectName = (ADD_PROJ.manualName && ADD_PROJ.manualName.trim()) || autoName;
+            // 同名拦截：若项目名与现有项目精确一致，提示改名（同类型允许多项目但名字要区分，如"2026年版"/"浙江版"）
+            var nameKey = _declNameKey(projectName);
+            var dup = nameKey && PROJECTS.find(function(x) { return _declNameKey(x.name) === nameKey; });
+            if (dup) {
+                showToast('已存在同名项目「' + dup.name + '」，请把项目名改成带年份/地区的变体（如「2026年' + projectName + '」或「浙江省' + projectName + '」）', 'error');
+                ADD_PROJ.manualName = projectName + '（副本）';
+                addProjRender();
+                return;
+            }
             var levelRank = { '国家级': 0, '省级': 1, '市级': 2 };
             level = '国家级';
             pols.forEach(function(p) {
                 var lv = _policyLevel(p);
                 if (levelRank[lv] > levelRank[level]) level = lv;
             });
-            type = _inferProjectType(first && first.name);
+            type = (ADD_PROJ.typeKey && PROJ_TAG_NATURE_MAP[ADD_PROJ.typeKey]) || _inferProjectType(first && first.name);
             var depts = [];
             pols.forEach(function(p) {
                 if (p.dept && depts.indexOf(p.dept) === -1) depts.push(p.dept);
@@ -1941,18 +2013,11 @@
             region = _primaryRegion(regions);
         }
 
-        // 1.5 项目已存在（政策已归入的项目 / 同名项目）→ 合并政策，不重复创建
+        // 1.5 项目已存在（同名项目）→ 合并政策，不重复创建
         if (ADD_PROJ.mode !== 'manual') {
             var existProj = null;
-            var declPid = '';
-            for (var pi = 0; pi < pols.length && !declPid; pi++) {
-                if (pols[pi].declProjectId) declPid = pols[pi].declProjectId;
-            }
-            if (declPid) existProj = PROJECTS.find(function(x) { return x.id === declPid; }) || null;
-            if (!existProj) {
-                var nk = _declNameKey(projectName);
-                existProj = PROJECTS.find(function(x) { return _declNameKey(x.name) === nk; }) || null;
-            }
+            var nk = _declNameKey(projectName);
+            existProj = PROJECTS.find(function(x) { return _declNameKey(x.name) === nk; }) || null;
             if (existProj) {
                 // 政策关联取并集
                 var idsMerge = (existProj.policyIds || []).slice();
@@ -1968,16 +2033,6 @@
                 existProj.regions = regsMerge;
                 if (!existProj.region) existProj.region = _primaryRegion(regsMerge);
                 try { DataBridge.saveDeclarationProjects(PROJECTS); } catch (e) {}
-                // 把选中政策回写为归入该项目
-                try {
-                    var libM = DataBridge.loadPolicyLibrary() || [];
-                    libM.forEach(function(pp) {
-                        if (pols.some(function(sp) { return sp.id === pp.id; }) && pp.declProjectId !== existProj.id) {
-                            pp.declProjectId = existProj.id;
-                        }
-                    });
-                    DataBridge.savePolicyLibrary(libM);
-                } catch (e) {}
                 var tId = existProj.id, tName = existProj.name, aiOn = ADD_PROJ.aiGen;
                 if (aiOn) { addProjInlineAiGen(tId, pols); return; }
                 closeAddProjModal();
@@ -1990,8 +2045,6 @@
         }
         // 2. 创建项目对象
         var id = AUTO_PROJECT_PREFIX + (ADD_PROJ.mode === 'manual' ? ('manual_' + Date.now().toString(36)) : (first ? first.id : Date.now().toString(36)));
-        // 如果政策库已指向了另一个项目，先复用那个 id
-        if (pols.length && pols[0].declProjectId) id = pols[0].declProjectId;
         // 避免重复 id
         if (PROJECTS.some(function(p) { return p.id === id; })) {
             id = id + '_' + Date.now().toString(36);
@@ -2016,35 +2069,18 @@
         };
         PROJECTS.push(newProj);
         CURRENT_ID = id;
-        // 3. 写回政策库：把选中政策的 declProjectId 指向新项目（方便下次同步自动合并）
-        if (pols.length) {
-            var lib = [];
-            try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
-            var changed = 0;
-            lib.forEach(function(p) {
-                if (pols.some(function(sp) { return sp.id === p.id; })) {
-                    if (p.declProjectId !== id) {
-                        p.declProjectId = id;
-                        changed++;
-                    }
-                }
-            });
-            if (changed) {
-                try { DataBridge.savePolicyLibrary(lib); } catch (e) {}
-            }
-        }
-        // 4. 保存项目
+        // 3. 保存项目
         try { DataBridge.saveDeclarationProjects(PROJECTS); } catch (e) {}
-        // 5. 记录 aiGen 状态（closeAddProjModal 会置 null，必须先取）
+        // 4. 记录 aiGen 状态（closeAddProjModal 会置 null，必须先取）
         var shouldAiGen = ADD_PROJ.aiGen;
         var savedPolsCount = pols.length;
         var newProjId = newProj.id;
-        // 6. 如果选了 AI 生成：三步弹窗内直接走完（有政策读政策，没政策走通用模板）
+        // 5. 如果选了 AI 生成：三步弹窗内直接走完（有政策读政策，没政策走通用模板）
         if (shouldAiGen) {
             addProjInlineAiGen(newProjId, pols);
             return;
         }
-        // 7. 不生成：直接收尾
+        // 6. 不生成：直接收尾
         closeAddProjModal();
         renderList();
         renderEditor();
@@ -2194,6 +2230,11 @@
         }
         var name = String(p.name || '');
         if (!name) return null;
+        // 培育库/评价入库属于科技型中小企业序列，避免被「高新技术企业」关键词误判
+        if (/培育库入库|评价入库/.test(name)) {
+            var kj = PROJ_TYPE_TAGS.find(function(x) { return x.key === 'kjzx'; });
+            if (kj) return kj;
+        }
         for (var i = 0; i < PROJ_TYPE_TAGS.length; i++) {
             var tag = PROJ_TYPE_TAGS[i];
             if (name.indexOf(tag.label) > -1) return tag;
@@ -2204,7 +2245,7 @@
         return null;
     }
 
-    // 重新检索项目当前关联的政策：已挂接 policyIds + 政策库人工归入本项目 + 申报名称与项目名一致 + 项目类型关键词匹配
+    // 重新检索项目当前关联的政策：已挂接 policyIds + 申报名称与项目名一致 + 项目类型关键词匹配
     function _regenFetchProjectPolicies(p) {
         var lib = [];
         try { lib = DataBridge.loadPolicyLibrary() || []; } catch (e) {}
@@ -2217,8 +2258,7 @@
         var ids = {};
         (p.policyIds || []).forEach(function(id) { ids[id] = true; });
         declPols.forEach(function(x) {
-            if (String(x.declProjectId || '') === p.id) ids[x.id] = true;
-            else if (key && _policyDeclKey(x) === key) ids[x.id] = true;
+            if (key && _policyDeclKey(x) === key) ids[x.id] = true;
         });
         // 按项目类型关键词检索（与「新增项目 → 按类型标签」同一套匹配规则）
         var tag = _inferProjTag(p);
@@ -2807,11 +2847,13 @@
         return PROJECTS.find(function(p) { return p.id === pid; }) || null;
     }
 
-    // 仅认可明确归属、已有关联或申报名称精确一致，不再用相似名称猜测
+    // 仅认可已有关联、申报类型一致或申报名称精确一致，不再用相似名称猜测
     function policyRelatedToProject(pol, proj) {
         if (!proj) return true;
-        if (pol.declProjectId) return pol.declProjectId === proj.id;
         if ((proj.policyIds || []).indexOf(pol.id) > -1) return true;
+        var tg = _projTagOf(pol);
+        var ptg = _inferProjTag(proj);
+        if (tg && ptg && tg.key === ptg.key) return true;
         var key = _policyDeclKey(pol);
         return !!key && key === _declNameKey(proj.name || '');
     }
@@ -3016,11 +3058,16 @@
     }
     function closeAiGenModal() {
         var m = document.getElementById('aiGenModal');
+        if (!m) return;
         m.classList.add('hidden'); m.classList.remove('flex');
     }
     function aiGenStep(n) {
-        ['aiGStep1','aiGStep2','aiGStep3'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
-        document.getElementById('aiGStep' + n).classList.remove('hidden');
+        ['aiGStep1','aiGStep2','aiGStep3'].forEach(function(id){
+            var el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+        var cur = document.getElementById('aiGStep' + n);
+        if (cur) cur.classList.remove('hidden');
     }
     function aiGenStart() {
         aiGenStep(2);

@@ -137,7 +137,7 @@
     //   batches          = 该政策对应项目的「申报批次」窗口，一年可能多批（如高企一年3批、专精特新一年1批），
     //                      每批 { name批次名称, start申报开始, end申报截止 }；雷达申报日历读取 batches
     const DEFAULT_POLICY_LIBRARY = [
-        { id:'GAOXIN',    name:'高新技术企业认定管理办法', dept:'科技部', level:'国家级', industry:'信息技术', policyType:'declaration',
+        { id:'GAOXIN',    projType:'gaoqi',   name:'高新技术企业认定管理办法', dept:'科技部', level:'国家级', industry:'信息技术', policyType:'declaration',
           region:{ province:'全国', city:'', district:'' },
           effective:'2016-01-01', expire:'',
           conditions:[{type:'rdRatio',op:'>=',val:5},{type:'ipOwned',op:'==',val:true},{type:'hiTechRatio',op:'>=',val:60}],
@@ -147,7 +147,7 @@
             { name:'2026年第二批', start:'2026-06-01', end:'2026-07-20' },
             { name:'2026年第三批', start:'2026-08-15', end:'2026-09-30' }
           ] },
-        { id:'R&D_JJ',    name:'研发费用加计扣除', dept:'财政部 税务总局', level:'国家级', industry:'信息技术', policyType:'declaration',
+        { id:'R&D_JJ',    projType:'rdjj',    name:'研发费用加计扣除', dept:'财政部 税务总局', level:'国家级', industry:'信息技术', policyType:'declaration',
           region:{ province:'全国', city:'', district:'' },
           effective:'2023-01-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:100}],
@@ -156,13 +156,13 @@
             { name:'2025年度汇算清缴', start:'2026-01-01', end:'2026-05-31' },
             { name:'2026年10月预缴申报', start:'2026-10-01', end:'2026-10-20' }
           ] },
-        { id:'LIXIANG_ZJ',name:'研发项目立项补贴', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
+        { id:'LIXIANG_ZJ',projType:'rdbt',    name:'研发项目立项补贴', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'高新区' },
           effective:'2020-01-01', expire:'2025-12-31',
           conditions:[{type:'projectInvest',op:'>=',val:200}],
           content:'四川省科技厅发布《研发项目立项补贴实施细则》，对省内企业开展的研发项目给予立项资金支持。\n\n一、支持对象\n在四川省内注册、具有独立法人资格的企业，且项目研发投入不低于200万元。\n\n二、支持方式\n1. 事后补助：按研发投入的20%给予补助，单个项目补助最高不超过100万元。\n2. 事前立项资助：对重大研发项目给予不超过项目总投入30%的资助。\n\n三、申报材料\n1. 研发项目立项书；\n2. 企业上年度审计报告；\n3. 研发费用归集表及相关凭证；\n4. 知识产权证明材料（如有）。',
           batches:[] },
-        { id:'CGZH',      name:'科技成果转化补贴', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
+        { id:'CGZH',      projType:'cgzh',    name:'科技成果转化补贴', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'锦江区' },
           effective:'2021-01-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:50}],
@@ -170,7 +170,7 @@
           batches:[
             { name:'2026年度', start:'2026-10-08', end:'2026-11-20' }
           ] },
-        { id:'ZHUANJIN',  name:'专精特新企业奖励', dept:'工信部', level:'国家级', industry:'高端装备', policyType:'declaration',
+        { id:'ZHUANJIN',  projType:'zjtx',    name:'专精特新企业奖励', dept:'工信部', level:'国家级', industry:'高端装备', policyType:'declaration',
           region:{ province:'全国', city:'', district:'' },
           effective:'2022-01-01', expire:'',
           conditions:[{type:'rdRatio',op:'>=',val:3},{type:'ipOwned',op:'==',val:true}],
@@ -178,7 +178,7 @@
           batches:[
             { name:'2026年度', start:'2026-04-10', end:'2026-05-31' }
           ] },
-        { id:'DENGLING',  name:'瞪羚企业认定奖励', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
+        { id:'DENGLING',  projType:'dlq',     name:'瞪羚企业认定奖励', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'绵阳市', district:'涪城区' },
           effective:'2021-06-01', expire:'',
           conditions:[{type:'revenue',op:'>=',val:1000},{type:'rdRatio',op:'>=',val:3}],
@@ -186,7 +186,7 @@
           batches:[
             { name:'2026年度', start:'2026-05-06', end:'2026-06-30' }
           ] },
-        { id:'GXQ_RD',    name:'高新区企业研发投入后补助', dept:'成都高新区科技创新局', level:'区县级', industry:'信息技术', policyType:'declaration',
+        { id:'GXQ_RD',    projType:'rdbt',    name:'高新区企业研发投入后补助', dept:'成都高新区科技创新局', level:'区县级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'高新区' },
           effective:'2024-01-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:50}],
@@ -194,7 +194,7 @@
           batches:[
             { name:'2026年度', start:'2026-09-01', end:'2026-10-31' }
           ] },
-        { id:'WH_IP',     name:'武侯区知识产权贯标资助', dept:'武侯区市场监督管理局', level:'区县级', industry:'通用', policyType:'declaration',
+        { id:'WH_IP',     projType:'zscq',    name:'武侯区知识产权贯标资助', dept:'武侯区市场监督管理局', level:'区县级', industry:'通用', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'武侯区' },
           effective:'2024-03-01', expire:'',
           conditions:[{type:'ipOwned',op:'==',val:true}],
@@ -202,7 +202,7 @@
           batches:[
             { name:'2026年第一批', start:'2026-05-01', end:'2026-06-15' }
           ] },
-        { id:'MY_JG',     name:'绵阳市技术改造设备补贴', dept:'绵阳市经济和信息化局', level:'市级', industry:'高端装备', policyType:'declaration',
+        { id:'MY_JG',     projType:'jgsb',    name:'绵阳市技术改造设备补贴', dept:'绵阳市经济和信息化局', level:'市级', industry:'高端装备', policyType:'declaration',
           region:{ province:'四川省', city:'绵阳市', district:'涪城区' },
           effective:'2023-06-01', expire:'',
           conditions:[{type:'projectInvest',op:'>=',val:100}],
@@ -210,7 +210,7 @@
           batches:[
             { name:'2026年度', start:'2026-07-01', end:'2026-08-31' }
           ] },
-        { id:'GD_ZXT',    name:'广东省专精特新中小企业贷款贴息', dept:'广东省工业和信息化厅', level:'省级', industry:'通用', policyType:'declaration',
+        { id:'GD_ZXT',    projType:'zjtx',    name:'广东省专精特新中小企业贷款贴息', dept:'广东省工业和信息化厅', level:'省级', industry:'通用', policyType:'declaration',
           region:{ province:'广东省', city:'广州市', district:'天河区' },
           effective:'2023-01-01', expire:'',
           conditions:[{type:'qualification',op:'contains',val:'专精特新'}],
@@ -219,7 +219,7 @@
             { name:'2026年度', start:'2026-04-01', end:'2026-06-30' }
           ] },
         // === 以下为申报型政策（批次窗口错开，用于申报日历数量曲线演示） ===
-        { id:'SCKJZX',   name:'四川省科技型中小企业评价', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
+        { id:'SCKJZX',   projType:'kjzx',    name:'四川省科技型中小企业评价', dept:'四川省科技厅', level:'省级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'', district:'' },
           effective:'2024-01-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:30}],
@@ -227,7 +227,7 @@
           batches:[
             { name:'2026年度评价', start:'2026-09-20', end:'2026-10-15' }
           ] },
-        { id:'CD_SZJJ',  name:'成都市数字经济应用场景补贴', dept:'成都市新经济发展委员会', level:'市级', industry:'信息技术', policyType:'declaration',
+        { id:'CD_SZJJ',  projType:'szjj',    name:'成都市数字经济应用场景补贴', dept:'成都市新经济发展委员会', level:'市级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'' },
           effective:'2024-06-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:80}],
@@ -235,7 +235,7 @@
           batches:[
             { name:'2026年第二批', start:'2026-10-01', end:'2026-10-18' }
           ] },
-        { id:'TFQ_JCL',  name:'天府新区集成电路设计企业奖励', dept:'四川天府新区创新发展局', level:'区县级', industry:'信息技术', policyType:'declaration',
+        { id:'TFQ_JCL',  projType:'ipcj',    name:'天府新区集成电路设计企业奖励', dept:'四川天府新区创新发展局', level:'区县级', industry:'信息技术', policyType:'declaration',
           region:{ province:'四川省', city:'成都市', district:'天府新区' },
           effective:'2025-01-01', expire:'',
           conditions:[{type:'rdRatio',op:'>=',val:4}],
@@ -243,7 +243,7 @@
           batches:[
             { name:'2026年度', start:'2026-10-05', end:'2026-10-25' }
           ] },
-        { id:'CQ_ZZX',   name:'重庆市中小微企业转型升级补贴', dept:'重庆市经济和信息化委员会', level:'市级', industry:'通用', policyType:'declaration',
+        { id:'CQ_ZZX',   projType:'jgsb',    name:'重庆市中小微企业转型升级补贴', dept:'重庆市经济和信息化委员会', level:'市级', industry:'通用', policyType:'declaration',
           region:{ province:'重庆市', city:'', district:'' },
           effective:'2023-09-01', expire:'',
           conditions:[{type:'revenue',op:'>=',val:500}],
@@ -251,7 +251,7 @@
           batches:[
             { name:'2026年度', start:'2026-09-15', end:'2026-10-12' }
           ] },
-        { id:'XA_RD',    name:'西安市企业研发机构建设补贴', dept:'西安市科学技术局', level:'市级', industry:'信息技术', policyType:'declaration',
+        { id:'XA_RD',    projType:'rdbt',    name:'西安市企业研发机构建设补贴', dept:'西安市科学技术局', level:'市级', industry:'信息技术', policyType:'declaration',
           region:{ province:'陕西省', city:'西安市', district:'' },
           effective:'2024-03-01', expire:'',
           conditions:[{type:'projectInvest',op:'>=',val:150}],
@@ -259,7 +259,7 @@
           batches:[
             { name:'2026年度认定', start:'2026-10-10', end:'2026-11-10' }
           ] },
-        { id:'HZ_ZXT',   name:'杭州市专精特新中小企业培育奖励', dept:'杭州市经济和信息化局', level:'市级', industry:'信息技术', policyType:'declaration',
+        { id:'HZ_ZXT',   projType:'zjtx',    name:'杭州市专精特新中小企业培育奖励', dept:'杭州市经济和信息化局', level:'市级', industry:'信息技术', policyType:'declaration',
           region:{ province:'浙江省', city:'杭州市', district:'' },
           effective:'2024-05-01', expire:'',
           conditions:[{type:'rdRatio',op:'>=',val:3}],
@@ -267,7 +267,7 @@
           batches:[
             { name:'2026年度', start:'2026-10-01', end:'2026-10-31' }
           ] },
-        { id:'WH_AI',    name:'武汉市人工智能产业应用奖励', dept:'武汉市经济和信息化局', level:'市级', industry:'信息技术', policyType:'declaration',
+        { id:'WH_AI',    projType:'szjj',    name:'武汉市人工智能产业应用奖励', dept:'武汉市经济和信息化局', level:'市级', industry:'信息技术', policyType:'declaration',
           region:{ province:'湖北省', city:'武汉市', district:'' },
           effective:'2025-03-01', expire:'',
           conditions:[{type:'rdInvest',op:'>=',val:100}],
@@ -275,7 +275,7 @@
           batches:[
             { name:'2026年度', start:'2026-10-15', end:'2026-11-15' }
           ] },
-        { id:'JS_SKD',   name:'江苏省苏科贷风险补偿备选库入库', dept:'江苏省科学技术厅', level:'省级', industry:'通用', policyType:'declaration',
+        { id:'JS_SKD',   projType:'kjzx',    name:'江苏省苏科贷风险补偿备选库入库', dept:'江苏省科学技术厅', level:'省级', industry:'通用', policyType:'declaration',
           region:{ province:'江苏省', city:'', district:'' },
           effective:'2023-01-01', expire:'',
           conditions:[{type:'revenue',op:'>=',val:1000}],
@@ -306,6 +306,40 @@
           content:'广东省科技厅组织省级工程技术研究开发中心认定，支持企业建立高水平研发平台。\n\n一、认定条件\n企业在广东省内注册、上年度研发投入不低于200万元，拥有相对固定的研发团队和场地设备。\n\n二、支持政策\n对新认定的省级工程中心，各地市给予20-100万元配套经费支持，并优先承担省级科技计划项目。',
           batches:[
             { name:'2026年度认定', start:'2026-10-12', end:'2026-11-20' }
+          ] },
+        // === 以下为税收减免/政策性质类（ssjh，弥补默认库唯一缺的业务类型） ===
+        { id:'SSJH_XWXH', projType:'ssjh', name:'小型微利企业所得税减免申报', dept:'国家税务总局', level:'国家级', industry:'通用', policyType:'declaration',
+          region:{ province:'全国', city:'', district:'' },
+          effective:'2024-01-01', expire:'2027-12-31',
+          conditions:[{type:'revenue',op:'<=',val:3000},{type:'employees',op:'<=',val:300}],
+          content:'财政部、税务总局关于进一步支持小微企业和个体工商户发展的有关政策公告：\n\n一、优惠内容\n对年应纳税所得额不超过300万元的小型微利企业，减按25%计入应纳税所得额，按20%的税率缴纳企业所得税（实际税负5%）。\n\n二、适用条件\n小型微利企业，是指从事国家非限制和禁止行业，且同时符合年度应纳税所得额不超过300万元、从业人数不超过300人、资产总额不超过5000万元等三个条件的企业。\n\n三、申报方式\n企业在年度汇算清缴时通过填报《企业所得税年度纳税申报表》相关栏目自行申报享受，留存备查资料。',
+          batches:[
+            { name:'2026年度汇算清缴', start:'2027-01-01', end:'2027-05-31' }
+          ] },
+        // === 以下为全新业务类型，用于演示"新增项目→选类型→AI 生成"完整流程 ===
+        { id:'RJQR_NAT',  projType:'rjqr',   name:'软件企业认定管理办法', dept:'工信部', level:'国家级', industry:'信息技术', policyType:'declaration',
+          region:{ province:'全国', city:'', district:'' },
+          effective:'2024-01-01', expire:'',
+          conditions:[{type:'revenue',op:'>=',val:1000},{type:'rdRatio',op:'>=',val:0.05}],
+          content:'为规范软件企业认定工作，推动软件产业高质量发展，工信部修订了《软件企业认定管理办法》：\n\n一、认定条件\n在我国境内依法设立的法人企业，以软件产品开发、相关信息技术服务为主要业务，上年度软件产品开发销售收入占总收入比例不低于 50%。\n\n二、优惠政策\n经认定的软件企业享受所得税"两免三减半"优惠政策（第一年至第二年免征企业所得税，第三年至第五年按照 25% 的法定税率减半征收）。\n\n三、申报方式\n每年 3-6 月通过"全国软件和信息技术服务业统计调查"平台在线申报，需提交软件产品著作权登记证书、审计报告、社保缴纳证明等材料。',
+          batches:[
+            { name:'2026年度认定', start:'2026-03-01', end:'2026-06-30' }
+          ] },
+        { id:'CXZX_QY',  projType:'cxzxqx', name:'创新型中小企业评价与培育办法', dept:'工信部', level:'国家级', industry:'通用', policyType:'declaration',
+          region:{ province:'全国', city:'', district:'' },
+          effective:'2023-03-01', expire:'',
+          conditions:[{type:'revenue',op:'>=',val:1000},{type:'inventionPatent',op:'>=',val:1}],
+          content:'工业和信息化部印发《创新型中小企业评价与培育办法》，加快培育创新型中小企业梯队：\n\n一、评价标准\n创新型中小企业评价满分为 100 分，需同时满足以下基本条件：在我国境内依法注册、连续经营 3 年以上、未发生重大违法违规行为。评价指标包括专业化（25分）、精细化（15分）、特色化（20分）、新颖化（40分）四个方面，得分 60 分以上通过评价。\n\n二、支持政策\n通过评价的企业纳入创新型中小企业库，在融资对接、市场开拓、技术创新、人才培养等方面给予优先支持；并可进一步申请专精特新中小企业认定。\n\n三、申报方式\n企业自愿登录优质中小企业梯度培育平台（https://zqxxfb.miit.gov.cn）进行自评，填报真实有效的评价数据。',
+          batches:[
+            { name:'2026年度评价', start:'2026-06-01', end:'2026-11-30' }
+          ] },
+        { id:'GREEN_FACT', projType:'gzlc',  name:'国家级绿色工厂评价实施方案', dept:'工信部', level:'国家级', industry:'通用', policyType:'declaration',
+          region:{ province:'全国', city:'', district:'' },
+          effective:'2024-01-01', expire:'',
+          conditions:[{type:'revenue',op:'>=',val:5000}],
+          content:'工业和信息化部开展国家级绿色工厂评价，推进制造业绿色低碳转型：\n\n一、评价范围\n钢铁、有色金属、化工、建材、机械、纺织、食品、造纸等重点行业的制造业工厂。\n\n二、评价指标\n绿色工厂评价指标体系包括基础设施、管理体系、能源与资源投入、产品、环境排放、绩效 6 个一级指标，要求企业满足近三年无重大环境违法违规记录，单位产品能耗、水耗、固废排放量等指标处于行业先进水平。\n\n三、支持政策\n获评国家级绿色工厂的企业，纳入绿色制造名单，在绿色信贷、绿色债券、项目申报、政府采购等方面给予倾斜支持。\n\n四、申报方式\n每年 3-5 月由地方工信部门组织推荐，企业按属地化原则通过省级工信部门报送申报材料。',
+          batches:[
+            { name:'2026年度评价', start:'2026-03-15', end:'2026-05-31' }
           ] },
         // === 以下为通知/公告类政策（无申报批次，用于区分展示） ===
         { id:'NOTICE_202602', name:'关于印发《优质中小企业梯度培育管理办法》的通知', dept:'工业和信息化部', level:'国家级', industry:'通用', policyType:'notice',

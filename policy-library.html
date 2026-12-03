@@ -720,9 +720,6 @@
                             <label class="block text-xs font-bold text-slate-600 mb-1.5 mt-3">申报名称 <span class="text-slate-400 font-normal">(选填，具体可申报事项名称，如「2026年度高新技术企业认定」；留空则展示政策名称)</span></label>
                             <input type="text" class="policy-declname w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white" placeholder="如：2026年度高新技术企业认定">
                             <p class="text-[10.5px] text-slate-400 mt-1"><i class="fa fa-info-circle mr-1"></i>政策名称是制度/文件名称；申报名称是年度可申报事项名称，申报日历与申报配置优先展示申报名称，批次作为细分。</p>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5 mt-3">归入申报项目 <span class="text-slate-400 font-normal">(选填，地方申报名称不同但属于同一事项时选择)</span></label>
-                            <select class="policy-decl-project w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white"></select>
-                            <p class="text-[10.5px] text-slate-400 mt-1">不选择时，仅与申报名称一致的政策自动合并；选择后按指定项目关联，不会被后续名称同步覆盖。</p>
                         </div>
                         <div id="batchList" class="space-y-2 mb-2"></div>
                         <button onclick="addBatch()" class="w-full py-2.5 border border-dashed border-slate-300 text-emerald-600 rounded-xl text-sm font-bold hover:bg-emerald-50/40 transition-all flex items-center justify-center">
@@ -1510,20 +1507,6 @@
             fillPolicyDistricts(m.querySelector('.policy-city').value, '');
         }
 
-        function fillDeclProjectOptions() {
-            var sel = document.querySelector('#editModal .policy-decl-project');
-            if (!sel) return;
-            sel.innerHTML = '<option value="">按申报名称自动匹配；无同名则新建项目</option>';
-            var projects = [];
-            try { projects = DataBridge.loadDeclarationProjects() || []; } catch (e) {}
-            projects.forEach(function(p) {
-                var opt = document.createElement('option');
-                opt.value = p.id;
-                opt.textContent = p.name;
-                sel.appendChild(opt);
-            });
-        }
-
         function openEditModal(policyId){
             var m=document.getElementById('editModal');
             m.classList.remove('hidden');
@@ -1532,7 +1515,6 @@
             document.getElementById('conditionList').innerHTML = '';
             clearBatches();
             showAiSectionChips(false); // 打开弹窗默认人工维护态，自动填充后再亮标识
-            fillDeclProjectOptions();
             if (policyId) {
                 // 编辑现有政策：回填条件
                 var p = POLICY_LIBRARY.find(function(x){return x.id === policyId;});
@@ -1540,7 +1522,6 @@
                     m.querySelector('.policy-name').value = p.name || '';
                     m.querySelector('.policy-projtype').value = p.projType || '';
                     m.querySelector('.policy-declname').value = p.declName || '';
-                    m.querySelector('.policy-decl-project').value = p.declProjectId || '';
                     m.querySelector('.policy-dept').value = p.dept || '';
                     if (p.level) m.querySelector('.policy-level').value = p.level;
                     m.querySelector('.policy-infotype').value = policyInfoType(p);
@@ -1579,7 +1560,6 @@
                 m.querySelector('.policy-date').value = '';
                 m.querySelector('.policy-projtype').value = '';
                 m.querySelector('.policy-declname').value = '';
-                m.querySelector('.policy-decl-project').value = '';
                 m.querySelector('.policy-validtype').value = 'unknown';
                 m.querySelector('.policy-expire').value = '';
                 m.querySelector('.policy-validyears').value = '';
@@ -1651,7 +1631,6 @@
             var name = m.querySelector('.policy-name').value || '未命名政策';
             var projType = m.querySelector('.policy-projtype').value || '';
             var declName = (m.querySelector('.policy-declname').value || '').trim();
-            var declProjectId = m.querySelector('.policy-decl-project').value || '';
             var dept = m.querySelector('.policy-dept').value || '';
             var level = m.querySelector('.policy-level').value || '国家级';
             var industry = getIndustries();
@@ -1686,7 +1665,6 @@
                     p.name = name;
                     p.projType = projType;
                     p.declName = declName;
-                    p.declProjectId = declProjectId;
                     p.dept = dept;
                     p.level = level;
                     p.industry = industry;
@@ -1706,7 +1684,7 @@
                 // 新建政策：按所选操作存为草稿或直接上架
                 var newId = 'POLICY_' + Date.now();
                 POLICY_LIBRARY.push({
-                    id: newId, name: name, projType: projType, declName: declName, declProjectId: declProjectId, dept: dept, level: level, industry: industry, region: region,
+                    id: newId, name: name, projType: projType, declName: declName, dept: dept, level: level, industry: industry, region: region,
                     infoType: infoType, status: mode, sourceType: 'manual',
                     effective: dateStr, validType: validType, validYears: validYears, expire: expireStr,
                     content: readPolicyContent(m),
