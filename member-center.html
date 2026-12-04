@@ -222,11 +222,18 @@
                         </div>
                     </div>
 
-                    <!-- ===== 站内消息页（专属顾问站内下发的报告 / 政策收件区，可扩展订单/发票等系统通知） ===== -->
+                    <!-- ===== 站内消息页 ===== -->
                     <div id="sec-reports" class="p-6 space-y-4 hidden">
                         <div class="flex items-center justify-between">
-                            <div class="text-xs text-slate-500"><i class="fa fa-user-circle text-indigo-400 mr-1"></i>来自专属顾问 · 张销售的推送<span id="inboxUnreadChip" class="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-red-500 text-white font-black hidden"></span></div>
-                            <div class="text-[10px] text-slate-400">报告与政策匹配结果，点击可直接查看</div>
+                            <div class="flex items-center space-x-1.5 bg-white p-1 rounded-2xl border border-slate-100">
+                                <button onclick="setInboxTab('push')" class="inbox-tab active px-4 py-1.5 rounded-xl text-xs font-bold transition-all" data-tab="push">
+                                    <i class="fa fa-bell mr-1 text-indigo-400"></i>其他消息 <span id="cntPush" class="ml-0.5 text-[10px]"></span>
+                                </button>
+                                <button onclick="setInboxTab('order')" class="inbox-tab px-4 py-1.5 rounded-xl text-xs font-bold transition-all" data-tab="order">
+                                    <i class="fa fa-shopping-bag mr-1 text-orange-400"></i>订单动态 <span id="cntOrder" class="ml-0.5 text-[10px]"></span>
+                                </button>
+                            </div>
+                            <div class="text-[10px] text-slate-400">点击消息可查看详情</div>
                         </div>
                         <div id="inboxList" class="space-y-3"></div>
                     </div>
@@ -596,19 +603,27 @@
         // ===== 站内消息：专属顾问站内下发收件区（报告/政策速递，预留订单/发票/平台公告等类型扩展） =====
         // 演示消息：无真实站内推送时兜底展示，点击可在弹窗内查看详情
         var DEMO_INBOX = [
-            { id:'demo-r1', kind:'报告', icon:'fa-file-text-o', color:'#4f46e5', bg:'#eef2ff',
+            { id:'demo-r1', kind:'报告', icon:'fa-file-text-o', color:'#4f46e5', bg:'#eef2ff', source:'顾问',
               title:'高新技术企业认定匹配报告', batch:'企业画像 · 政策机会 · 申报建议', date:'2026-11-22 10:24', isNew:true,
               desc:'专属顾问基于企业档案与最新政策库生成了匹配报告：当前符合 12 项申报条件，建议优先申报「国家高新技术企业认定」，预计可获奖励 30 万元。' },
-            { id:'demo-p1', kind:'政策', icon:'fa-university', color:'#6d28d9', bg:'#f5f3ff',
+            { id:'demo-p1', kind:'政策', icon:'fa-university', color:'#6d28d9', bg:'#f5f3ff', source:'顾问',
               title:'浙江省专精特新中小企业申报通知', batch:'政策速递 · 截止 2026-12-15', date:'2026-11-21 16:08', isNew:true,
               desc:'该政策与企业画像匹配度 92%，申报截止 2026-12-15。建议提前准备研发费用专项审计报告与知识产权证明材料。' },
-            { id:'demo-o1', kind:'订单', icon:'fa-shopping-bag', color:'#f97316', bg:'#fff7ed',
-              title:'「高企认定全流程代办」订单已进入服务中', batch:'订单提醒', date:'2026-11-19 14:32', isNew:true,
+            { id:'demo-o1', kind:'订单', icon:'fa-shopping-bag', color:'#f97316', bg:'#fff7ed', source:'系统',
+              title:'「高企认定全流程代办」订单已进入服务中', batch:'订单提醒 · SVC001', date:'2026-11-19 14:32', isNew:true,
               desc:'服务顾问已接单，预计 5 个工作日内完成申报材料初稿，可在「订单管理」或服务商城的「我的订单」中查看服务进度。' },
-            { id:'demo-a1', kind:'公告', icon:'fa-bullhorn', color:'#0ea5e9', bg:'#e0f2fe',
+            { id:'demo-o2', kind:'订单', icon:'fa-file-invoice', color:'#f97316', bg:'#fff7ed', source:'系统',
+              title:'发票申请已开具并寄出', batch:'发票通知 · INV002', date:'2026-11-18 11:05', isNew:false,
+              desc:'您于 2026-11-15 申请的「高企认定辅导」发票（金额 ¥12,800）已开具，快递单号 SF12345678901，预计 3 个工作日送达。' },
+            { id:'demo-o3', kind:'订单', icon:'fa-check-circle', color:'#10b981', bg:'#ecfdf5', source:'系统',
+              title:'「专利申请 3 件套」服务已完成', batch:'订单完成 · SVC004', date:'2026-11-15 16:40', isNew:false,
+              desc:'服务已完成，交付物已上传至订单详情。诚邀您对本次服务评分反馈，有助于顾问团队持续优化。' },
+            { id:'demo-a1', kind:'公告', icon:'fa-bullhorn', color:'#0ea5e9', bg:'#e0f2fe', source:'平台',
               title:'11 月会员权益更新公告', batch:'平台公告', date:'2026-11-18 09:00', isNew:false,
               desc:'新增政策雷达批量匹配、申报材料智能生成两项会员权益，详情可在左侧「会员与策能值指南」中查看。' }
         ];
+        // kind 归属：订单动态 = kind === '订单'；顾问推送 = 其余（报告/政策/公告等，来源是顾问或平台）
+        var INBOX_TAB = 'push';
         var DEMO_READ_KEY = 'ceyuan_inbox_demo_read';
         function loadDemoRead() { try { return JSON.parse(localStorage.getItem(DEMO_READ_KEY) || '[]'); } catch (e) { return []; } }
         function saveDemoRead(a) { try { localStorage.setItem(DEMO_READ_KEY, JSON.stringify(a)); } catch (e) {} }
@@ -680,29 +695,67 @@
             renderInbox();
         }
         function closeInboxMsg() { document.getElementById('msgMask').classList.add('hidden'); }
-        /** 渲染收件区列表 + 导航未读红点（无浏览记录视为未读） */
+        /** 站内消息 Tab 切换：push=顾问推送，order=订单动态；silent=true 时只切样式不重渲染（用于初始化） */
+        function setInboxTab(t, silent) {
+            INBOX_TAB = t;
+            document.querySelectorAll('.inbox-tab').forEach(function(btn) {
+                if (btn.dataset.tab === t) {
+                    btn.classList.add('active');
+                    btn.classList.remove('text-slate-600');
+                    btn.classList.add('text-indigo-600', 'bg-white', 'shadow-sm', 'border', 'border-indigo-100');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.remove('text-indigo-600', 'bg-white', 'shadow-sm', 'border', 'border-indigo-100');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            if (!silent) renderInbox();
+        }
+        /** 渲染收件区列表 + 导航未读红点 + Tab 徽章（按 Tab 过滤） */
         function renderInbox() {
-            var items = collectInbox();
-            window._inboxItems = items;
-            var unread = items.filter(function(it) { return it.isNew; }).length;
+            // 确保 Tab 样式正确（首次渲染时补齐）
+            setInboxTab(INBOX_TAB, true);
+
+            var all = collectInbox();
+            window._inboxItems = all;
+
+            // 分别统计两个 Tab 的消息数和未读数
+            var orderItems = all.filter(function(it) { return it.kind === '订单'; });
+            var pushItems  = all.filter(function(it) { return it.kind !== '订单'; });
+            var orderUnread = orderItems.filter(function(it) { return it.isNew; }).length;
+            var pushUnread  = pushItems.filter(function(it) { return it.isNew; }).length;
+
+            // Tab 徽章
+            document.getElementById('cntPush').textContent  = pushUnread  ? '· ' + pushUnread  : '';
+            document.getElementById('cntOrder').textContent = orderUnread ? '· ' + orderUnread : '';
+            document.getElementById('cntPush').style.color  = pushUnread  ? '#ef4444' : '#94a3b8';
+            document.getElementById('cntOrder').style.color= orderUnread ? '#ef4444' : '#94a3b8';
+
+            // 导航红点（总未读）
+            var totalUnread = orderUnread + pushUnread;
             var badge = document.getElementById('navReportCnt');
-            badge.textContent = unread;
-            badge.classList.toggle('hidden', unread === 0);
-            var chip = document.getElementById('inboxUnreadChip');
-            if (chip) {
-                chip.textContent = unread + ' 条未读';
-                chip.classList.toggle('hidden', unread === 0);
-            }
+            badge.textContent = totalUnread;
+            badge.classList.toggle('hidden', totalUnread === 0);
+
+            // 当前 Tab 渲染
+            var items = INBOX_TAB === 'order' ? orderItems : pushItems;
             var box = document.getElementById('inboxList');
             if (!items.length) {
+                var emptyMsg = INBOX_TAB === 'order'
+                    ? '暂无订单动态'
+                    : '暂无其他消息';
+                var emptyDesc = INBOX_TAB === 'order'
+                    ? '订单状态变更、发票通知、服务完成等会出现在这里'
+                    : '政策匹配报告、政策速递、平台公告等会出现在这里';
                 box.innerHTML = '<div class="bg-white/80 rounded-2xl border border-white/60 p-10 text-center">' +
                     '<i class="fa fa-inbox text-3xl text-slate-200 block mb-3"></i>' +
-                    '<p class="text-xs font-bold text-slate-500">暂无顾问推送</p>' +
-                    '<p class="text-[10px] text-slate-400 mt-1">专属顾问推送的政策报告与政策速递会出现在这里</p></div>';
+                    '<p class="text-xs font-bold text-slate-500">' + emptyMsg + '</p>' +
+                    '<p class="text-[10px] text-slate-400 mt-1">' + emptyDesc + '</p></div>';
                 return;
             }
             box.innerHTML = items.map(function(it, idx) {
-                var click = it.demo ? 'openInboxMsg(' + idx + ')' : "goPage('" + it.url + "')";
+                var click = it.demo ? 'openInboxMsg(' + all.indexOf(it) + ')' : "goPage('" + it.url + "')";
+                var sourceLabel = it.source || '顾问';
                 return '<div class="bg-white/80 backdrop-blur rounded-2xl border border-white/60 shadow-sm p-4 flex items-center gap-3 cursor-pointer hover:shadow-md transition-all" onclick="' + click + '">' +
                     '<div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:' + it.bg + ';color:' + it.color + ';"><i class="fa ' + it.icon + '"></i></div>' +
                     '<div class="flex-1" style="min-width:0;">' +
@@ -710,7 +763,7 @@
                             '<span class="text-xs font-black text-slate-800 truncate">' + it.title + '</span>' +
                             (it.isNew ? '<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-red-500 text-white font-black flex-shrink-0">新</span>' : '') +
                         '</div>' +
-                        '<div class="text-[10px] text-slate-400 mt-0.5">' + it.kind + ' · ' + it.batch + ' · 张销售推送于 ' + it.date + '</div>' +
+                        '<div class="text-[10px] text-slate-400 mt-0.5">' + it.kind + ' · ' + it.batch + ' · ' + sourceLabel + '推送于 ' + it.date + '</div>' +
                     '</div>' +
                     '<span class="text-[10px] font-bold flex-shrink-0" style="color:' + it.color + ';">查看详情 <i class="fa fa-angle-right"></i></span>' +
                 '</div>';
