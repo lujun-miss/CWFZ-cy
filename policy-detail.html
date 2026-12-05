@@ -126,15 +126,14 @@
         <!-- 顶栏 -->
         <div class="sticky top-0 z-10 flex items-center justify-between px-6 py-3 bg-white border-b border-slate-200">
             <div class="flex items-center gap-3">
-                <button onclick="goPage('policy-center.html')" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-center"><i class="fa fa-arrow-left text-slate-500 text-xs"></i></button>
+                <button onclick="goPage(BACK_URL)" id="backBtn" title="返回政策中心" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-center"><i class="fa fa-arrow-left text-slate-500 text-xs"></i></button>
                 <div>
                     <div class="text-sm font-black text-slate-800">政策详情</div>
-                    <div class="text-[11px] text-slate-400">策源易答 · 政务公开</div>
+                    <div class="text-[11px] text-slate-400 detailHint">策源易答 · 政务公开</div>
                 </div>
             </div>
             <div class="flex items-center gap-2">
                 <button onclick="toggleFav()" id="favBtn" class="px-3 py-1.5 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"><i class="fa fa-star-o mr-1"></i>收藏</button>
-                <button onclick="sharePage()" class="px-3 py-1.5 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"><i class="fa fa-share-alt mr-1"></i>分享</button>
             </div>
         </div>
 
@@ -142,7 +141,7 @@
     </main>
 </div>
 
-<script src="data-bridge.js?v=20250929q"></script>
+<script src="data-bridge.js?v=20261205b"></script>
 <script>
     function goPage(url) {
         try { if (parent && parent.window && parent.window.switchPage) { parent.window.switchPage(url, null); return; } } catch (e) {}
@@ -204,6 +203,22 @@
 
     // 当前字号
     var policyId = getParam('policyId');
+    var fromSrc = getParam('from') || '';  // 来源：favorites / policy-center / 其他
+    // 动态返回目标（全局变量，HTML onclick 直接引用）
+    var BACK_URL = 'policy-center.html';
+    var _backLabel = '返回政策中心';
+    if (fromSrc === 'favorites') { BACK_URL = 'member-center.html?sec=favorites'; _backLabel = '返回我的收藏'; }
+    if (fromSrc === 'radar')     { BACK_URL = 'policy-radar.html';              _backLabel = '返回政策雷达'; }
+    // 顶栏按钮 title + 副标题
+    (function(){
+        var btn = document.getElementById('backBtn');
+        if (btn) btn.title = _backLabel;
+        var sideEl = document.querySelector('.detailHint');
+        if (sideEl) {
+            if (fromSrc === 'favorites') sideEl.textContent = '策源易答 · 从我的收藏进入';
+            else if (fromSrc === 'radar') sideEl.textContent = '策源易答 · 从政策雷达进入';
+        }
+    })();
     var POLICIES = DataBridge.loadPolicyLibrary();
     var policy = POLICIES.filter(function(p){ return p.id === policyId; })[0];
 
@@ -338,8 +353,29 @@
         document.getElementById('pageBody').innerHTML = '<div class="pd-wrap">' + crumb + metaCard + titleWrap + body + '</div>';
     }
 
-    function toggleFav() { toast('已加入收藏'); }
-    function sharePage() { toast('链接已复制'); }
+    // 初始化收藏按钮状态
+    var favBtn = document.getElementById('favBtn');
+    if (favBtn && typeof DataBridge !== 'undefined' && policyId) {
+        updateFavBtn(DataBridge.isPolicyFavorited(policyId));
+    }
+    function updateFavBtn(fav) {
+        var btn = document.getElementById('favBtn');
+        if (!btn) return;
+        if (fav) {
+            btn.innerHTML = '<i class="fa fa-star mr-1"></i>已收藏';
+            btn.className = 'px-3 py-1.5 text-[11px] font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100';
+        } else {
+            btn.innerHTML = '<i class="fa fa-star-o mr-1"></i>收藏';
+            btn.className = 'px-3 py-1.5 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100';
+        }
+    }
+    function toggleFav() {
+        if (!policy) return;
+        if (typeof DataBridge === 'undefined') { toast('收藏功能暂不可用'); return; }
+        var added = DataBridge.togglePolicyFavorite(policyId, policy);
+        updateFavBtn(added);
+        toast(added ? '⭐ 已加入收藏，可在个人中心查看' : '已取消收藏');
+    }
     function toast(msg) {
         var t = document.createElement('div');
         t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(30,41,59,.9);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:99;';

@@ -37,7 +37,8 @@
         SERVICE_CONTACT: 'ceyuan_service_contact',               // 客服与咨询配置（客服电话/在线咨询方式/服务时间/预约响应时效）
         MEMBERS:        'ceyuan_members',                        // 演示会员库（注册用户登记：企业/个人、会员等级、注册时间，供驾驶舱统计）
         AI_GUARD:       'ceyuan_ai_guard_config',                // AI 问答规范（敏感词/意图关键词/话术，后台系统设置维护 → 前台问答实时读取）
-        CONDITION_TYPES:'ceyuan_condition_types'                 // 政策适用条件类型字典（运营配置 → 政策库条件引擎读取）
+        CONDITION_TYPES:'ceyuan_condition_types',                 // 政策适用条件类型字典（运营配置 → 政策库条件引擎读取）
+        POLICY_FAVORITES: 'ceyuan_policy_favorites'              // 用户收藏的政策（policyId + 快照 + 收藏时间）
     };
 
     // ========== 默认客服与咨询配置 ==========
@@ -3894,6 +3895,57 @@
         return JSON.parse(JSON.stringify(DEFAULT_CONDITION_TYPES));
     }
 
+    // ========== 政策收藏 ==========
+    // 收藏种子（首次进入"我的收藏"时自动可见；本地已有则不覆盖，只补入）
+    const DEFAULT_POLICY_FAVORITES = [
+        { policyId:'GAOXIN',     name:'高新技术企业认定管理办法',   category:'申报类政策', region:'全国',        docNo:'国科发火〔2016〕32号', favAt:'2026-12-03 09:15' },
+        { policyId:'R&D_JJ',     name:'研发费用加计扣除',           category:'申报类政策', region:'全国',        docNo:'财税〔2023〕7号',       favAt:'2026-12-03 09:20' },
+        { policyId:'ZHUANJIN',   name:'专精特新企业奖励',           category:'申报类政策', region:'全国',        docNo:'工信部〔2022〕2号',     favAt:'2026-12-03 14:08' },
+        { policyId:'LIXIANG_ZJ', name:'研发项目立项补贴',           category:'申报类政策', region:'四川省 成都市', docNo:'川科高〔2020〕15号',   favAt:'2026-12-04 10:32' },
+        { policyId:'WH_IP',      name:'武侯区知识产权贯标资助',     category:'申报类政策', region:'四川省 成都市', docNo:'成武市监〔2024〕6号',   favAt:'2026-12-04 10:45' }
+    ];
+    function loadPolicyFavorites() {
+        var raw = _read(KEYS.POLICY_FAVORITES, null);
+        var list = Array.isArray(raw) ? raw : [];
+        // 增量：把 DEFAULT 里用户本地没有的收藏按 id 补入（不覆盖用户的收藏）
+        var existIds = new Set(list.map(function(f){ return f.policyId; }));
+        DEFAULT_POLICY_FAVORITES.forEach(function(d) {
+            if (!existIds.has(d.policyId)) list.push(JSON.parse(JSON.stringify(d)));
+        });
+        // 只有补入时才持久化，避免每次写 localStorage
+        if (!raw || DEFAULT_POLICY_FAVORITES.some(function(d){ return !existIds.has(d.policyId); })) {
+            _write(KEYS.POLICY_FAVORITES, list);
+        }
+        return list;
+    }
+    function isPolicyFavorited(policyId) {
+        return loadPolicyFavorites().some(function(f){ return f.policyId === policyId; });
+    }
+    function togglePolicyFavorite(policyId, policySnapshot) {
+        var list = loadPolicyFavorites();
+        var idx = list.findIndex(function(f){ return f.policyId === policyId; });
+        if (idx >= 0) {
+            list.splice(idx, 1);
+        } else {
+            var d = new Date(), p = function(n){ return String(n).padStart(2,'0'); };
+            var ts = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+            list.push({
+                policyId: policyId,
+                name: policySnapshot.name || '',
+                category: policySnapshot.category || '',
+                region: policySnapshot.region || '',
+                docNo: policySnapshot.docNo || '',
+                favAt: ts
+            });
+        }
+        _write(KEYS.POLICY_FAVORITES, list);
+        return idx < 0;  // true = 新收藏, false = 已取消
+    }
+    function removePolicyFavorite(policyId) {
+        var list = loadPolicyFavorites().filter(function(f){ return f.policyId !== policyId; });
+        _write(KEYS.POLICY_FAVORITES, list);
+    }
+
     // ========== 导出 API ==========
     global.DataBridge = {
         KEYS,
@@ -3961,6 +4013,10 @@
         saveQualRules,
         saveConditionTypes,
         resetConditionTypes,
+        loadPolicyFavorites,
+        isPolicyFavorited,
+        togglePolicyFavorite,
+        removePolicyFavorite,
         saveDeclarationProjects,
         saveDeclarationSamples,
         saveDeclarationTemplates,

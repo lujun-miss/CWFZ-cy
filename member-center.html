@@ -155,6 +155,10 @@
                             <i class="fa fa-list-alt w-4 text-center text-slate-400"></i><span>订单管理</span>
                             <span id="navOrderCnt" class="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-500 hidden"></span>
                         </div>
+                        <div class="sub-nav-item flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-xs text-slate-600" data-sec="favorites" onclick="switchSection('favorites')">
+                            <i class="fa fa-star w-4 text-center text-slate-400"></i><span>我的收藏</span>
+                            <span id="navFavCnt" class="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-600 hidden"></span>
+                        </div>
                         <div class="sub-nav-item flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-xs text-slate-600" data-sec="account" onclick="switchSection('account')">
                             <i class="fa fa-cog w-4 text-center text-slate-400"></i><span>账号设置</span>
                         </div>
@@ -245,6 +249,18 @@
                             style="min-height: calc(100vh - 120px); height: calc(100vh - 120px);"
                             onload="this.style.height = Math.max(this.contentWindow.document.body.scrollHeight + 40, 500) + 'px';">
                         </iframe>
+                    </div>
+
+                    <!-- ===== 我的收藏 ===== -->
+                    <div id="sec-favorites" class="p-6 hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2"><i class="fa fa-star text-amber-500"></i>我的收藏</h2>
+                                <p class="text-[11px] text-slate-400 mt-0.5">收藏的政策详情 · 共 <span id="favCount">0</span> 条</p>
+                            </div>
+                            <button onclick="goPage('policy-center.html')" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50"><i class="fa fa-search mr-1"></i>去政策库看看</button>
+                        </div>
+                        <div id="favList"></div>
                     </div>
 
                     <!-- ===== 账号设置页 ===== -->
@@ -587,7 +603,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20261204"></script>
+    <script src="data-bridge.js?v=20261205"></script>
     <script>
         function goPage(url) {
             try { if (parent && parent.window && parent.window.switchPage) { parent.window.switchPage(url, null); return; } } catch (e) {}
@@ -611,13 +627,14 @@
             usage:   { title: '用量管理', sub: '可用策能值 · 奖励 · 用量明细' },
             reports: { title: '站内消息', sub: '政策报告 · 政策速递 · 顾问下发' },
             orders:  { title: '订单管理', sub: '服务订单 · 发票申请' },
+            favorites:{ title: '我的收藏', sub: '收藏的政策详情 · 快速查阅' },
             account: { title: '账号设置', sub: '账号信息 · 安全 · 退出登录' }
         };
         function switchSection(sec) {
             document.querySelectorAll('.sub-nav-item').forEach(function(el) {
                 el.classList.toggle('active', el.dataset.sec === sec);
             });
-            ['usage','reports','orders','account'].forEach(function(s) {
+            ['usage','reports','orders','favorites','account'].forEach(function(s) {
                 document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec);
             });
             document.getElementById('pageTitle').textContent = SECTION_META[sec].title;
@@ -630,6 +647,7 @@
             }
             if (sec === 'account') renderAccountSection();
             if (sec === 'usage') { renderCredits(); renderUsageBar(); }
+            if (sec === 'favorites') renderFavorites();
         }
 
         // ===== 站内消息：专属顾问站内下发收件区（报告/政策速递，预留订单/发票/平台公告等类型扩展） =====
@@ -891,6 +909,54 @@
         }
 
         // ===== 账号信息（个人 / 企业双形态） =====
+        // ===== 我的收藏 =====
+        function renderFavorites() {
+            var favs = [];
+            try { favs = DataBridge.loadPolicyFavorites() || []; } catch(e) {}
+            document.getElementById('favCount').textContent = favs.length;
+            var container = document.getElementById('favList');
+            if (!favs.length) {
+                container.innerHTML = '<div class="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">' +
+                    '<i class="fa fa-star-o text-4xl text-slate-200 mb-3"></i>' +
+                    '<p class="text-sm font-bold text-slate-600 mb-1">还没有收藏的政策</p>' +
+                    '<p class="text-[11px] text-slate-400 mb-4">在政策详情页点「⭐ 收藏」，方便随时回来查看</p>' +
+                    '<button onclick="goPage(\'policy-center.html\')" class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold">去政策库逛逛</button>' +
+                '</div>';
+                return;
+            }
+            // 按收藏时间倒序
+            favs.sort(function(a,b){ return (b.favAt||'').localeCompare(a.favAt||''); });
+            container.innerHTML = favs.map(function(f) {
+                return '<div class="bg-white rounded-xl border border-slate-100 p-4 hover:shadow-md transition-all mb-3">' +
+                    '<div class="flex items-start gap-3">' +
+                        '<div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-400 flex items-center justify-center flex-shrink-0"><i class="fa fa-star text-white"></i></div>' +
+                        '<div class="flex-1 min-w-0">' +
+                            '<p class="text-sm font-bold text-slate-800 truncate">' + (f.name || '未命名政策') + '</p>' +
+                            '<div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500">' +
+                                (f.category ? '<span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded">' + f.category + '</span>' : '') +
+                                (f.region ? '<span>📍 ' + f.region + '</span>' : '') +
+                                (f.docNo ? '<span class="truncate">📄 ' + f.docNo + '</span>' : '') +
+                            '</div>' +
+                            '<div class="flex items-center gap-3 mt-2">' +
+                                '<span class="text-[10px] text-slate-400"><i class="fa fa-clock-o mr-1"></i>收藏于 ' + (f.favAt||'') + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex flex-col gap-1.5 flex-shrink-0">' +
+                            '<button onclick="goPage(\'policy-detail.html?policyId=' + f.policyId + '&from=favorites\')" class="px-3 py-1.5 text-[11px] font-bold bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg hover:shadow"><i class="fa fa-eye mr-1"></i>查看详情</button>' +
+                            '<button onclick="removeFavAndRefresh(\'' + f.policyId + '\')" class="px-3 py-1 text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"><i class="fa fa-trash-o mr-0.5"></i>取消收藏</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+        function removeFavAndRefresh(policyId) {
+            if (!confirm('确定取消收藏这条政策？')) return;
+            DataBridge.removePolicyFavorite(policyId);
+            renderFavorites();
+            // 更新 nav 红点
+            try { var favs = DataBridge.loadPolicyFavorites(); var b = document.getElementById('navFavCnt'); if (b) { b.textContent = favs.length; b.classList.toggle('hidden', favs.length === 0); } } catch(e){}
+        }
+
         function renderAccountSection() {
             var p = getLoginUser();
             var ent = p.accountType === 'enterprise';
@@ -2132,10 +2198,14 @@
         renderCredits();
         // 收件区未读红点（不点进「站内消息」页也可见）
         (function(){ try { var n = collectInbox().filter(function(it){ return it.isNew; }).length; var b = document.getElementById('navReportCnt'); b.textContent = n; b.classList.toggle('hidden', n === 0); } catch(e){} })();
+        // 收藏数量红点
+        (function(){ try { var favs = DataBridge.loadPolicyFavorites(); var b = document.getElementById('navFavCnt'); if (b) { b.textContent = favs.length; b.classList.toggle('hidden', favs.length === 0); } } catch(e){} })();
         // 默认显示用量管理页；URL 参数 ?sec=reports 直达「站内消息」（从 report-view / policy-view 返回时）
         try {
             var _sp = new URLSearchParams(window.location.search).get('sec');
-            switchSection(_sp === 'reports' ? 'reports' : 'usage');
+            // 支持的 sec 参数：usage / reports / orders / favorites / account
+            var _validSecs = ['usage','reports','orders','favorites','account'];
+            switchSection(_validSecs.indexOf(_sp) >= 0 ? _sp : 'usage');
         } catch (e) { switchSection('usage'); }
         // URL 参数 ?action=plan 自动打开策能值充值弹窗
         try {
