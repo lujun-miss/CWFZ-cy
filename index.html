@@ -747,11 +747,8 @@
 
         function switchPage(url, el) {
             var frame = document.getElementById('contentFrame');
-            // 同一页面（忽略 _t 刷新参数）不重复加载，避免 iframe 请求被中断产生 ERR_ABORTED
-            var current = (frame.getAttribute('src') || '').replace(/([?&])_t=\d+&?/, '').replace(/[?&]$/, '');
-            if (current !== url) {
-                frame.src = url + (url.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
-            }
+            // 每次都强制刷新（带 _t 防缓存），确保代码改动立刻生效
+            frame.src = url + (url.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
 
             var urlOnly = url.split('/').pop();
             var pathOnly = urlOnly.split('?')[0];

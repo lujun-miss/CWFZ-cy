@@ -1465,7 +1465,34 @@
         { id:'FW20260925003', svcId:'SVC005', svcName:'软件著作权登记代理', provider:'知产天下知识产权代理', icon:'fa-copyright', category:'知识产权',
           amount:8800, status:'done', payMethod:'支付宝', createTime:'2026-09-25 09:40', company:'星河智造科技有限公司', contact:'王明华', phone:'138****8688', sales:'张销售', progress:100, rating:0 },
         { id:'FW20261105001', svcId:'SVC008', svcName:'专精特新认定材料梳理', provider:'华策企业咨询服务有限公司', icon:'fa-star-o', category:'申报代理',
-          amount:15800, status:'paid', payMethod:'微信支付', createTime:'2026-11-05 09:30', company:'恒泰机械制造有限公司', contact:'王建国', phone:'138****6677', sales:'张销售', progress:10, rating:0 }
+          amount:15800, status:'paid', payMethod:'微信支付', createTime:'2026-11-05 09:30', company:'恒泰机械制造有限公司', contact:'王建国', phone:'138****6677', sales:'张销售', progress:10, rating:0 },
+        // —— 售后/退款演示订单（覆盖全状态） ——
+        { id:'FW20261201001', svcId:'SVC001', svcName:'高新技术企业认定全程辅导', provider:'北京中科创服咨询有限公司', icon:'fa-trophy', category:'政策咨询',
+          amount:18800, status:'serving', payMethod:'微信支付', createTime:'2026-12-01 10:00', company:'蓝海智能科技有限公司', contact:'刘总', phone:'135****7788', sales:'张销售', progress:15, rating:0,
+          refundStatus:'pending', refundReason:'顾问已三周未响应，材料准备停滞，希望协商退款', refundAt:'2026-12-04 16:20' },
+        { id:'FW20261201002', svcId:'SVC002', svcName:'专精特新企业申报一站式服务', provider:'华策企业咨询服务有限公司', icon:'fa-star-o', category:'申报代理',
+          amount:32000, status:'serving', payMethod:'对公转账', createTime:'2026-12-01 11:30', company:'云栖数据科技有限公司', contact:'张总', phone:'136****9911', sales:'王销售', progress:25, rating:0,
+          refundStatus:'approved', refundReason:'企业资质不符合申报条件，无法继续服务', refundAt:'2026-12-02 09:15',
+          refundAuditAt:'2026-12-02 14:00', refundAuditNote:'同意全额退款 ¥32,000，退回原对公账户' },
+        { id:'FW20261115003', svcId:'SVC005', svcName:'软件著作权登记代理', provider:'知产天下知识产权代理', icon:'fa-copyright', category:'知识产权',
+          amount:1200, status:'refunded', payMethod:'微信支付', createTime:'2026-11-15 09:00', company:'迅达网络科技有限公司', contact:'陈工', phone:'137****3344', sales:'', progress:100, rating:0,
+          refundStatus:'done', refundReason:'加急需求未按时完成，错过上线时间', refundAt:'2026-11-20 11:00',
+          refundAuditAt:'2026-11-20 15:30', refundAuditNote:'同意退款，退回微信原支付账户',
+          refundDoneAt:'2026-11-21 10:00', refundAmount:1200, refundRemark:'全额退款' },
+        { id:'FW20261110004', svcId:'SVC006', svcName:'年度财务审计报告', provider:'华信会计师事务所', icon:'fa-calculator', category:'财务审计',
+          amount:5500, status:'refunded', payMethod:'对公转账', createTime:'2026-11-10 14:00', company:'蓝海智能科技有限公司', contact:'财务李姐', phone:'135****7788', sales:'', progress:60, rating:0,
+          refundStatus:'done', refundReason:'审计范围缩小，协商部分退款', refundAt:'2026-11-25 10:00',
+          refundAuditAt:'2026-11-25 16:00', refundAuditNote:'同意部分退款，按已完成进度结算',
+          refundDoneAt:'2026-11-27 11:00', refundAmount:2200, refundRemark:'部分退款：剩余 40% 服务未开展，协商退 40%' },
+        { id:'FW20261120005', svcId:'SVC009', svcName:'研发费用加计扣除咨询', provider:'税智通财税咨询', icon:'fa-file-text-o', category:'政策咨询',
+          amount:4500, status:'serving', payMethod:'微信支付', createTime:'2026-11-20 09:00', company:'智联物流科技有限公司', contact:'周总', phone:'132****1166', sales:'张销售', progress:30, rating:0,
+          refundStatus:'rejected', refundReason:'服务进度太慢，希望缩短流程', refundAt:'2026-11-28 14:00',
+          refundAuditAt:'2026-11-29 10:00', refundAuditNote:'顾问已增加沟通频次，本周内完成材料梳理，不符合退款条件' },
+        { id:'FW20261101006', svcId:'SVC001', svcName:'高新技术企业复审辅导', provider:'北京中科创服咨询有限公司', icon:'fa-trophy', category:'政策咨询',
+          amount:16800, status:'serving', payMethod:'微信支付', createTime:'2026-11-01 10:00', company:'优速信息科技有限公司', contact:'陈经理', phone:'133****9922', sales:'张销售', progress:45, rating:0,
+          refundStatus:'solved', refundReason:'顾问响应不及时，希望更换对接人', refundAt:'2026-11-18 09:00',
+          refundAuditAt:'2026-11-19 11:00', refundAuditNote:'已协调更换资深顾问，后续每周同步进度',
+          refundDoneAt:'2026-11-20 10:00', refundRemark:'服务已恢复正常，双方协商一致继续' }
     ];
 
     // ========== 购物车（加入购物车→结算生成订单） ==========
@@ -1616,7 +1643,13 @@
             reviewText: o.reviewText || '',
             reviewTime: o.reviewTime || '',
             replyText: o.replyText || '',
-            replyTime: o.replyTime || ''
+            replyTime: o.replyTime || '',
+            refundStatus: o.refundStatus || '',         // 'pending' | 'approved' | 'rejected' | 'done' | ''
+            refundReason: o.refundReason || '',         // 用户申请时填的原因
+            refundAt: o.refundAt || '',                 // 用户申请时间
+            refundAuditAt: o.refundAuditAt || '',       // 运营审核时间
+            refundAuditNote: o.refundAuditNote || '',   // 运营备注（拒绝原因 / 退款方式）
+            refundDoneAt: o.refundDoneAt || ''          // 财务标记退款完成时间
         }));
     }
 
@@ -1645,8 +1678,15 @@
             sales: o.sales || '',
             progress: Number(o.progress) || 0, rating: Number(o.rating) || 0,
             settled: !!o.settled, settleNote: o.settleNote || '',
+            auditNote: o.auditNote || '',
             reviewText: o.reviewText || '', reviewTime: o.reviewTime || '',
-            replyText: o.replyText || '', replyTime: o.replyTime || ''
+            replyText: o.replyText || '', replyTime: o.replyTime || '',
+            refundStatus: o.refundStatus || '',
+            refundReason: o.refundReason || '',
+            refundAt: o.refundAt || '',
+            refundAuditAt: o.refundAuditAt || '',
+            refundAuditNote: o.refundAuditNote || '',
+            refundDoneAt: o.refundDoneAt || ''
         }));
         return _write(KEYS.SERVICE_ORDERS, cleaned);
     }

@@ -238,21 +238,13 @@
                         <div id="inboxList" class="space-y-3"></div>
                     </div>
 
-                    <!-- ===== 订单管理页 ===== -->
-                    <div id="sec-orders" class="p-6 space-y-4 hidden">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center space-x-2 bg-white p-1.5 rounded-2xl border border-slate-100">
-                                <button onclick="setOrderTab('all')" class="ord-tab active px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 transition-all" data-tab="all">全部</button>
-                                <button onclick="setOrderTab('unpaid')" class="ord-tab px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 transition-all" data-tab="unpaid">待付款 <span id="cntUnpaid" class="ml-0.5"></span></button>
-                                <button onclick="setOrderTab('serving')" class="ord-tab px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 transition-all" data-tab="serving">服务中</button>
-                                <button onclick="setOrderTab('done')" class="ord-tab px-4 py-1.5 rounded-xl text-xs font-bold text-slate-600 transition-all" data-tab="done">已完成</button>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="goPage('service-market.html')" class="px-3 py-2 rounded-xl text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 hover:bg-orange-100 transition-all"><i class="fa fa-shopping-bag mr-1"></i>继续选购</button>
-                                <button onclick="openInvoiceModal()" class="px-3 py-2 rounded-xl text-[11px] font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 transition-all"><i class="fa fa-plus mr-1"></i>申请发票</button>
-                            </div>
-                        </div>
-                        <div id="orderList" class="space-y-3"></div>
+                    <!-- ===== 订单管理页（复用 service-orders.html，一份代码两处用） ===== -->
+                    <div id="sec-orders" class="p-0 hidden">
+                        <iframe id="orderFrame" src="about:blank"
+                            class="w-full border-0"
+                            style="min-height: calc(100vh - 120px); height: calc(100vh - 120px);"
+                            onload="this.style.height = Math.max(this.contentWindow.document.body.scrollHeight + 40, 500) + 'px';">
+                        </iframe>
                     </div>
 
                     <!-- ===== 账号设置页 ===== -->
@@ -557,9 +549,45 @@
                 <p class="text-[10px] text-slate-400 text-center">提交后 1-3 个工作日内开具并发送至预留邮箱（演示）</p>
             </div>
         </div>
+
+        <!-- ===== 退款/售后申请弹窗 ===== -->
+        <div id="refundModal" class="fixed inset-0 z-[60] hidden items-center justify-center" style="background:rgba(15,23,42,.5);backdrop-filter:blur(2px);">
+            <div class="bg-white rounded-3xl shadow-2xl w-[480px] max-w-[92vw] max-h-[85vh] overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 id="refundModalTitle" class="font-black text-slate-800 flex items-center gap-2"><i class="fa fa-headset text-rose-500"></i>申请售后</h3>
+                    <button onclick="closeRefundModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400"><i class="fa fa-times"></i></button>
+                </div>
+                <div class="px-6 py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+                    <div id="refundOrderInfo" class="bg-rose-50/60 border border-rose-100 rounded-2xl p-3 text-xs"></div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">您的诉求类型 <span class="text-rose-500">*</span></label>
+                        <select id="refundType" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                            <option value="">请选择</option>
+                            <option value="退款">全额退款 / 部分退款</option>
+                            <option value="进度协商">进度太慢，请催促顾问</option>
+                            <option value="服务质量">服务质量不满意</option>
+                            <option value="响应问题">顾问响应不及时 / 态度问题</option>
+                            <option value="费用争议">价格 / 费用有争议</option>
+                            <option value="其他">其他诉求</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">详细说明 <span class="text-slate-400 font-normal">(选填)</span></label>
+                        <textarea id="refundDetail" rows="3" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white resize-none" placeholder="补充说明具体情况，有助于运营更快处理您的申请"></textarea>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-xl p-3 text-[11px] text-amber-700 leading-relaxed">
+                        <i class="fa fa-info-circle mr-1"></i>提交申请后，运营将在 1-2 个工作日内联系您。<b>涉及退款的款项将由顾问线下退回</b>。
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 flex justify-end gap-2 bg-slate-50/60">
+                    <button onclick="closeRefundModal()" class="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-bold">取消</button>
+                    <button onclick="submitRefund()" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-rose-500 to-orange-500 hover:opacity-90"><i class="fa fa-check mr-1"></i>提交申请</button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <script src="data-bridge.js?v=20261016g"></script>
+    <script src="data-bridge.js?v=20261204"></script>
     <script>
         function goPage(url) {
             try { if (parent && parent.window && parent.window.switchPage) { parent.window.switchPage(url, null); return; } } catch (e) {}
@@ -595,7 +623,11 @@
             document.getElementById('pageTitle').textContent = SECTION_META[sec].title;
             document.getElementById('pageSub').textContent = SECTION_META[sec].sub;
             if (sec === 'reports') renderInbox();
-            if (sec === 'orders') renderOrders();
+            if (sec === 'orders') {
+                // 每次切到订单页都强制刷新 iframe（带 _t 防缓存），确保 service-orders.html 最新改动生效
+                var f = document.getElementById('orderFrame');
+                f.src = 'service-orders.html?embedded=1&_t=' + Date.now();
+            }
             if (sec === 'account') renderAccountSection();
             if (sec === 'usage') { renderCredits(); renderUsageBar(); }
         }
@@ -1852,7 +1884,8 @@
             unpaid:   ['待付款', '#dc2626', '#fef2f2'],
             serving:  ['服务中', '#2563eb', '#eff6ff'],
             done:     ['已完成', '#059669', '#ecfdf5'],
-            reviewed: ['已评价', '#7c3aed', '#f5f3ff']
+            reviewed: ['已评价', '#7c3aed', '#f5f3ff'],
+            cancelled:['已取消', '#94a3b8', '#f1f5f9']
         };
         var FALLBACK_STEPS = ['签订合同', '需求评估', '方案制定', '材料准备', '审核提交', '完成交付'];
         var PRODUCT_CACHE = null;
@@ -1898,6 +1931,7 @@
             if (curOrderTab === 'unpaid') list = orders.filter(function(o){ return o.status === 'unpaid'; });
             else if (curOrderTab === 'serving') list = orders.filter(function(o){ return o.status === 'serving'; });
             else if (curOrderTab === 'done') list = orders.filter(function(o){ return o.status === 'done' || o.status === 'reviewed'; });
+            else if (curOrderTab === 'cancelled') list = orders.filter(function(o){ return o.status === 'cancelled'; });
 
             var box = document.getElementById('orderList');
             if (!list.length) {
@@ -1910,7 +1944,20 @@
 
             box.innerHTML = list.map(function(o) {
                 var st = STATUS_BADGE[o.status] || STATUS_BADGE.unpaid;
-                var head = '<div class="px-5 py-3 bg-slate-50/70 flex items-center justify-between border-b border-slate-100"><div class="flex items-center gap-3 text-xs text-slate-400"><span>订单号：' + o.id + '</span><span>' + (o.createTime || '') + '</span>' + (o.payMethod ? '<span class="text-slate-300">|</span><span><i class="fa fa-credit-card mr-1"></i>' + o.payMethod + '</span>' : '') + '</div><span class="px-2.5 py-1 rounded-md text-xs font-bold" style="color:' + st[1] + ';background:' + st[2] + ';">' + st[0] + '</span></div>';
+                // 退款状态优先覆盖显示
+                var refundBadge = '';
+                if (o.refundStatus === 'pending') {
+                    refundBadge = '<span class="px-2.5 py-1 rounded-md text-xs font-bold ml-2" style="color:#b45309;background:#fef3c7;">⏳ 退款申请中</span>';
+                } else if (o.refundStatus === 'approved') {
+                    refundBadge = '<span class="px-2.5 py-1 rounded-md text-xs font-bold ml-2" style="color:#b45309;background:#fef3c7;">💰 退款处理中</span>';
+                } else if (o.refundStatus === 'rejected') {
+                    refundBadge = '<span class="px-2.5 py-1 rounded-md text-xs font-bold ml-2" style="color:#991b1b;background:#fee2e2;">✕ 退款已拒绝</span>';
+                } else if (o.refundStatus === 'done') {
+                    refundBadge = '<span class="px-2.5 py-1 rounded-md text-xs font-bold ml-2" style="color:#065f46;background:#d1fae5;">✓ 已退款</span>';
+                }
+                var head = '<div class="px-5 py-3 bg-slate-50/70 flex items-center justify-between border-b border-slate-100"><div class="flex items-center gap-3 text-xs text-slate-400"><span>订单号：' + o.id + '</span><span>' + (o.createTime || '') + '</span>' + (o.payMethod ? '<span class="text-slate-300">|</span><span><i class="fa fa-credit-card mr-1"></i>' + o.payMethod + '</span>' : '') + '</div><div class="flex items-center">' +
+                    '<span class="px-2.5 py-1 rounded-md text-xs font-bold" style="color:' + st[1] + ';background:' + st[2] + ';">' + st[0] + '</span>' +
+                    refundBadge + '</div></div>';
                 var body = '';
                 if (o.status === 'serving') {
                     var steps = getOrderSteps(o);
@@ -1936,16 +1983,35 @@
                     }
                 }
 
-                // 操作按钮
+                // 操作按钮（只有服务中(serving)能申请售后；取消的订单展示在"已取消"tab）
                 var acts = '';
+                var refundBtn = '';
                 if (o.status === 'unpaid') {
                     acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">去支付</button>';
-                } else if (o.status === 'serving') {
-                    acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">查看进度</button>';
-                } else if (o.status === 'done') {
-                    acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-orange-200 text-orange-600 rounded-lg text-xs font-bold hover:bg-orange-50"><i class="fa fa-star mr-1"></i>去评价</button>';
+                    refundBtn = '<button onclick="cancelUnpaid(\'' + o.id + '\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-400 rounded-lg text-xs font-bold hover:bg-slate-50">取消订单</button>';
+                } else if (o.status === 'cancelled') {
+                    // 已取消订单：简洁灰色展示，只有重新下单
+                    refundBtn = '<span class="px-4 py-1.5 bg-slate-100 border border-slate-200 text-slate-400 rounded-lg text-xs font-bold"><i class="fa fa-ban mr-0.5"></i>已取消</span>';
+                    acts = '<button onclick="goPage(\'service-market.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">重新下单</button>';
                 } else {
-                    acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">查看详情</button>';
+                    // 已支付
+                    if (o.status === 'serving') {
+                        // 只有服务中才显示售后按钮
+                        if (o.refundStatus === 'pending') {
+                            refundBtn = '<button disabled class="px-4 py-1.5 bg-amber-50 border border-amber-200 text-amber-500 rounded-lg text-xs font-bold cursor-not-allowed">⏳ 处理中</button>';
+                        } else if (o.refundStatus === 'approved') {
+                            refundBtn = '<button disabled class="px-4 py-1.5 bg-amber-50 border border-amber-200 text-amber-500 rounded-lg text-xs font-bold cursor-not-allowed">💰 退款处理中</button>';
+                        } else if (o.refundStatus === 'done') {
+                            refundBtn = '<span class="px-4 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-lg text-xs font-bold">✓ 已处理</span>';
+                        } else {
+                            refundBtn = '<button onclick="openRefundModal(\'' + o.id + '\')" class="px-4 py-1.5 bg-white border border-rose-200 text-rose-500 rounded-lg text-xs font-bold hover:bg-rose-50"><i class="fa fa-headset mr-0.5"></i>申请售后</button>';
+                        }
+                        acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">查看进度</button>';
+                    } else if (o.status === 'done') {
+                        acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-orange-200 text-orange-600 rounded-lg text-xs font-bold hover:bg-orange-50"><i class="fa fa-star mr-1"></i>去评价</button>';
+                    } else {
+                        acts = '<button onclick="goPage(\'service-orders.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">查看详情</button>';
+                    }
                 }
 
                 return '<div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden order-card transition-all">' + head +
@@ -1954,9 +2020,71 @@
                         '<div class="flex-1 min-w-0"><p class="font-bold text-slate-800 truncate">' + o.svcName + '</p><p class="text-xs text-slate-400 mt-1"><i class="fa fa-building-o mr-1"></i>' + (o.provider||'—') + (o.category ? ' · ' + o.category : '') + '</p></div>' +
                         '<div class="text-right flex-shrink-0"><p class="text-indigo-600 font-black">¥' + ((o.amount||0).toLocaleString()) + '</p>' + (invCell ? '<div class="mt-1">' + invCell + '</div>' : '') + '</div>' +
                     '</div>' + body +
-                    '<div class="px-5 py-3 border-t border-slate-50 flex items-center justify-end gap-2">' + acts + '<button onclick="goPage(\'service-market.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">再次购买</button></div>' +
+                    '<div class="px-5 py-3 border-t border-slate-50 flex items-center justify-end gap-2">' + refundBtn + acts + '<button onclick="goPage(\'service-market.html\')" class="px-4 py-1.5 bg-white border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50">再次购买</button></div>' +
                 '</div>';
             }).join('');
+        }
+
+        // ===== 退款申请 & 取消未付订单 =====
+        var REFUND_ORDER_ID = null;
+        function openRefundModal(orderId) {
+            var orders = DataBridge.loadServiceOrders();
+            var o = orders.find(function(x){ return x.id === orderId; });
+            if (!o) { toast('订单不存在', false); return; }
+            if (o.refundStatus === 'pending' || o.refundStatus === 'approved') {
+                toast('该订单退款申请处理中，请耐心等待', false); return;
+            }
+            REFUND_ORDER_ID = orderId;
+            document.getElementById('refundOrderInfo').innerHTML =
+                '<div class="flex items-center justify-between mb-1"><span class="text-slate-500">订单号</span><span class="font-bold text-slate-700">' + o.id + '</span></div>' +
+                '<div class="flex items-center justify-between mb-1"><span class="text-slate-500">服务</span><span class="font-bold text-slate-700 text-right max-w-[60%] truncate">' + o.svcName + '</span></div>' +
+                '<div class="flex items-center justify-between"><span class="text-slate-500">申请退款金额</span><span class="font-black text-rose-600">¥' + (o.amount||0).toLocaleString() + '</span></div>';
+            document.getElementById('refundReason').value = '';
+            document.getElementById('refundDetail').value = '';
+            var m = document.getElementById('refundModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeRefundModal() {
+            var m = document.getElementById('refundModal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            REFUND_ORDER_ID = null;
+        }
+        function submitRefund() {
+            if (!REFUND_ORDER_ID) return;
+            var reason = document.getElementById('refundReason').value;
+            var detail = document.getElementById('refundDetail').value.trim();
+            if (!reason) { toast('请选择退款原因', false); return; }
+            var orders = DataBridge.loadServiceOrders();
+            var now = new Date();
+            var pad = function(n){ return String(n).padStart(2,'0'); };
+            var ts = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+            var updated = orders.map(function(o) {
+                if (o.id !== REFUND_ORDER_ID) return o;
+                o.refundStatus = 'pending';
+                o.refundReason = reason + (detail ? '｜' + detail : '');
+                o.refundAt = ts;
+                return o;
+            });
+            DataBridge.saveServiceOrders(updated);
+            closeRefundModal();
+            toast('退款申请已提交，运营将在 1-2 个工作日内审核 ✓', true);
+            renderOrders();
+        }
+        function cancelUnpaid(orderId) {
+            if (!confirm('确认取消该订单吗？取消后可在「已取消」中查看。')) return;
+            var orders = DataBridge.loadServiceOrders();
+            var now = new Date();
+            var pad = function(n){ return String(n).padStart(2,'0'); };
+            var ts = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+            var updated = orders.map(function(o) {
+                if (o.id !== orderId) return o;
+                o.status = 'cancelled';
+                o.cancelAt = ts;
+                return o;
+            });
+            DataBridge.saveServiceOrders(updated);
+            toast('订单已取消，可在「已取消」中查看 ✓', true);
+            renderOrders();
         }
 
         var INV_TYPE = '电子普通发票';
@@ -2015,5 +2143,12 @@
             if (_p.get('action') === 'plan') setTimeout(openPlanModal, 300);
         } catch (e) {}
     </script>
+
+    <!-- 全局悬浮客服按钮 -->
+    <button onclick="alert('客服热线：400-888-8888\n服务时间：周一至周五 9:00-18:00\n\n或扫码添加专属顾问微信（演示）')"
+        class="fixed bottom-6 right-6 z-50 w-14 h-14 bg-gradient-to-br from-orange-500 to-rose-500 text-white rounded-full shadow-xl hover:scale-110 transition-all flex items-center justify-center">
+        <i class="fa fa-headset text-xl"></i>
+        <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white"></span>
+    </button>
 </body>
 </html>
