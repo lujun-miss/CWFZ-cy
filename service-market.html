@@ -464,7 +464,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20261126g"></script>
+    <script src="data-bridge.js?v=20261207"></script>
     <script>
         // 智能功能导航跳转（iframe 内走主框架 switchPage，独立打开走 location）
         function goPage(url) {
@@ -915,7 +915,16 @@
             ALL_ORDERS = (typeof DataBridge !== 'undefined') ? DataBridge.loadServiceOrders() : [];
         }
         function svcReviews(svcId) {
-            return ALL_ORDERS.filter(o => o.svcId === svcId && o.status === 'reviewed' && o.rating > 0);
+            return ALL_ORDERS.filter(o => {
+                if (o.status !== 'reviewed' || !o.rating) return false;
+                // 单品订单 / 购物车拆单：直接按 o.svcId 匹配
+                if (o.svcId === svcId) return true;
+                // Bundle 定制化订单：遍历 items，只要含该 svcId 就算（custom:true 的无 svcId 自然跳过）
+                if (Array.isArray(o.items)) {
+                    return o.items.some(it => it.svcId === svcId);
+                }
+                return false;
+            });
         }
         function svcRating(s) {
             const reviews = svcReviews(s.id);
