@@ -222,6 +222,37 @@
                     </div>
                 </div>
 
+                <!-- 订单生成规则（拆单 vs 合单） -->
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-[10px] font-black flex items-center justify-center">4</span>
+                        <p class="text-[12px] font-black text-slate-800">订单怎么来的？拆单 vs 合单</p>
+                    </div>
+                    <div class="ml-7 space-y-2 text-[11px] text-slate-600 leading-relaxed">
+                        <div class="bg-indigo-50 rounded-lg p-2.5 border border-indigo-100">
+                            <p class="text-[11px] font-black text-indigo-700 mb-0.5"><i class="fa fa-shopping-cart mr-1"></i>购物车手动加多个商品 → <b class="text-indigo-700">拆单</b></p>
+                            <p class="text-[11px] text-slate-500">结算时每个商品生成独立订单，各自有进度条、各自评价、各自售后退款，互不影响。</p>
+                        </div>
+                        <div class="bg-emerald-50 rounded-lg p-2.5 border border-emerald-100">
+                            <p class="text-[11px] font-black text-emerald-700 mb-0.5"><i class="fa fa-paperclip mr-1"></i>顾问推送定制化套餐 → <b class="text-emerald-700">合单</b></p>
+                            <p class="text-[11px] text-slate-500">一个订单内含多个商品（items 数组），既有商城选的标准商品，也有顾问跟客户聊出来的<b>自定义服务</b>（上门辅导、材料代拟等）。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 评价如何计算商品评分 -->
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-600 text-[10px] font-black flex items-center justify-center">5</span>
+                        <p class="text-[12px] font-black text-slate-800">评价怎么算到商品评分上？</p>
+                    </div>
+                    <div class="ml-7 text-[11px] text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-2.5 border border-slate-100 space-y-1.5">
+                        <p>① <b>单品/拆单订单</b>：用户给这笔订单的评分 = 该商品评分的一条评价，直接按商品 ID 累加。</p>
+                        <p>② <b>Bundle 定制化订单</b>：用户给套餐整体评了 5 分 → 套餐里每个有标准商品 ID 的都各算 +1 条评价（5 分）。<b class="text-slate-500">自定义服务项（上门辅导等）没商品 ID，不计入任何商品评分。</b></p>
+                        <p>③ <b>商城显示的商品评分</b> = 该商品所有已评价订单的真实平均分。无真实评价时回退到种子值（商城预设的初始评分）。</p>
+                    </div>
+                </div>
+
                 <!-- 底部提示 -->
                 <div class="pt-3 border-t border-slate-100 text-slate-500 text-[11px] flex items-start gap-1.5"><i class="fa fa-info-circle mt-0.5"></i><span>售后期间如仅需催办进度，建议联系右下角在线客服，不必重复提交申请。</span></div>
             </div>
@@ -407,7 +438,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20261205"></script>
+    <script src="data-bridge.js?v=20261207"></script>
     <script>
         // 框架内跳转（商城为沉浸式全屏页），独立打开时直接跳
         function goPage(file) {
