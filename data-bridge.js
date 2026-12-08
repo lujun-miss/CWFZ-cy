@@ -18,6 +18,7 @@
         DECL_SAMPLE_LIB: 'ceyuan_declaration_samples',       // 材料样例库（样例/空白模板，材料项按 sampleId 引用）
         DECLARATION_TEMPLATES: 'ceyuan_declaration_templates', // 申报书模板库（省份×项目类型）
         DIAGNOSIS_RULES: 'ceyuan_diagnosis_rules',           // 科创测评规则引擎（硬指标/评分项/DSL）
+        DIAGNOSIS_FIELDS: 'ceyuan_diagnosis_fields',         // 科创测评指标字段字典（运营配置 → diagnosis-rules 模板引擎下拉读取）
         CUSTOMERS:      'ceyuan_customers',                  // 客户管理数据
         SALES_REPORTS:  'ceyuan_sales_reports',              // 智能报告存档
         SERVICE_PRODUCTS: 'ceyuan_service_products',         // 服务商城商品（后台维护→前台展示）
@@ -3895,6 +3896,118 @@
         return JSON.parse(JSON.stringify(DEFAULT_CONDITION_TYPES));
     }
 
+    // ========== 科创测评 · 指标字段字典 ==========
+    // 种子数据来源：diagnosis-rules.html 原 FIELD_MAP（40+ 字段，7 大分组）
+    // 运营可在后台「测评字段字典」页面增删改，diagnosis-rules 模板引擎下拉实时读取
+    const DEFAULT_DIAGNOSIS_FIELDS = [
+        // —— 基础信息 ——
+        { key:'formName',       label:'企业名称',            type:'string', source:'基础信息' },
+        { key:'formFoundDate',  label:'成立时间',            type:'date',   source:'基础信息' },
+        { key:'formProduct',    label:'主导产品/服务',       type:'string', source:'基础信息' },
+        { key:'formYears',      label:'从事本行业年限',      type:'enum',   source:'基础信息', options:['1年以下','1-3年','3-5年','5年以上'] },
+        { key:'formEmployees',  label:'企业员工总数',        type:'number', source:'基础信息' },
+        { key:'formRdStaff',    label:'研发人员数量（人）',  type:'number', source:'基础信息' },
+        // —— 荣誉与资质 ——
+        { key:'formHonors',     label:'获得荣誉数量（多选）', type:'count', source:'荣誉资质' },
+        { key:'formQuals',      label:'获得资质数量（多选）', type:'count', source:'荣誉资质' },
+        // —— 知识产权 ——
+        { key:'formIP1',          label:'Ⅰ类知识产权数量',   type:'number', source:'知识产权' },
+        { key:'formIP2',          label:'Ⅱ类知识产权数量',   type:'number', source:'知识产权' },
+        { key:'formPatentTotal',  label:'专利总数',           type:'number', source:'知识产权' },
+        // —— 数字化与研发机构 ——
+        { key:'formDigitalLevel', label:'企业数字化水平',     type:'enum', source:'数字化', options:['一级','二级','三级'] },
+        { key:'formRdOrgLevel',   label:'研发机构级别',       type:'enum', source:'数字化', options:['国家级','省级','市级','市级以下','未建研发部门'] },
+        // —— 成果转化/研发管理 ——
+        { key:'formTransform',   label:'近三年年均成果转化数量', type:'number', source:'研发管理' },
+        { key:'formIUR',         label:'是否签订产学研合作',     type:'bool',   source:'研发管理' },
+        { key:'formStd',         label:'是否参与制订国家/行业标准', type:'bool', source:'研发管理' },
+        // —— 财务数据（近三年数组）——
+        { key:'formRev',         label:'营业收入（近三年）',       type:'array', source:'财务数据' },
+        { key:'formMainRev',     label:'主营业务收入（近三年）',   type:'array', source:'财务数据' },
+        { key:'formAsset',       label:'总资产（近三年）',         type:'array', source:'财务数据' },
+        { key:'formNet',         label:'净资产（近三年）',         type:'array', source:'财务数据' },
+        { key:'formProfit',      label:'净利润（近三年）',         type:'array', source:'财务数据' },
+        { key:'formRdFee',       label:'研发费用（近三年）',       type:'array', source:'财务数据' },
+        { key:'formHtInc',       label:'高新技术产品收入（近三年）', type:'array', source:'财务数据' },
+        // —— 派生指标（自动计算）——
+        { key:'formProdPct',     label:'主导产品收入占比（%）',   type:'number', source:'派生指标' },
+        { key:'formRdStaffPct',  label:'研发人员占比（%）',      type:'number', source:'派生指标' },
+        { key:'formMarketPos',   label:'细分市场地位',           type:'enum',   source:'派生指标', options:['全国前列','区域前列','省内前列','一般'] },
+        { key:'formGrowth',      label:'营收增长率（%）',        type:'number', source:'派生指标' },
+        { key:'formDebt',        label:'资产负债率（%）',        type:'number', source:'派生指标' },
+        { key:'formRdFeePct',    label:'研发费用占比（%）',      type:'number', source:'派生指标' },
+        // —— 小巨人专有 ——
+        { key:'formProvincial',   label:'省级专精特新中小企业',   type:'bool', source:'基础资格' },
+        { key:'formMajorIncident',label:'近3年重大事故/偷漏税',  type:'bool', source:'基础资格' },
+        { key:'formRegPlace',     label:'企业注册地',             type:'string', source:'基础资格' },
+        { key:'formMarketYears',  label:'细分市场从事年限（年）', type:'number', source:'基础资格' },
+        { key:'formMainRevRatio', label:'主营收入占比≥90%',      type:'bool', source:'核心指标' },
+        { key:'formRdOrg',        label:'自建/联建研发机构',      type:'bool', source:'核心指标' },
+        { key:'formChainCase',    label:'补短板/锻长板案例',      type:'bool', source:'专业化' },
+        { key:'formDebtPass',     label:'资产负债率≤75%',        type:'bool', source:'精细化' },
+        { key:'formErpMes',       label:'应用ERP/MES等系统',     type:'bool', source:'精细化' },
+        { key:'formIsoCert',      label:'ISO/CE/UL认证',          type:'bool', source:'精细化' },
+        { key:'formSharePass',    label:'细分市场占有率≥10%',    type:'bool', source:'特色化' },
+        { key:'formOwnBrand',     label:'核心IP关联自主品牌',     type:'bool', source:'特色化' },
+        { key:'formNationalAward',label:'国家级科技奖励/创客中国50强', type:'bool', source:'新颖化' },
+        { key:'formDomesticSub',  label:'国产替代成效',           type:'bool', source:'产业链' },
+        { key:'formBreakChoke',   label:'突破卡脖子技术',         type:'bool', source:'产业链' },
+        { key:'formRepeatBuy',    label:'客户重复购买率≥60%',     type:'bool', source:'品牌化' },
+        { key:'formBrandHonor',   label:'行业权威品牌荣誉',       type:'bool', source:'品牌化' },
+        { key:'formClientReview', label:'核心客户正面评价',       type:'bool', source:'品牌化' }
+    ];
+    function loadDiagnosisFields() {
+        var raw = _read(KEYS.DIAGNOSIS_FIELDS, null);
+        var list = Array.isArray(raw) ? raw : [];
+        // 增量合并：把 DEFAULT 里用户本地没有的字段按 key 补入
+        var existKeys = new Set(list.map(function(f){ return f.key; }));
+        DEFAULT_DIAGNOSIS_FIELDS.forEach(function(d) {
+            if (!existKeys.has(d.key)) list.push(JSON.parse(JSON.stringify(d)));
+        });
+        // 只有补入时才持久化
+        if (!raw || DEFAULT_DIAGNOSIS_FIELDS.some(function(d){ return !existKeys.has(d.key); })) {
+            _write(KEYS.DIAGNOSIS_FIELDS, list);
+        }
+        return list;
+    }
+    function saveDiagnosisFields(list) {
+        if (!Array.isArray(list)) return false;
+        // 清理：去空 key / label
+        var cleaned = list.filter(function(f){ return f && f.key && f.label; });
+        return _write(KEYS.DIAGNOSIS_FIELDS, cleaned);
+    }
+    function addDiagnosisField(field) {
+        if (!field || !field.key || !field.label) return false;
+        var list = loadDiagnosisFields();
+        // 检查 key 重复
+        if (list.some(function(f){ return f.key === field.key; })) return false;
+        list.push({
+            key: String(field.key),
+            label: String(field.label),
+            type: ['number','array','bool','date','enum','string','count'].indexOf(field.type) > -1 ? field.type : 'string',
+            source: String(field.source || '自定义'),
+            options: Array.isArray(field.options) ? field.options.map(String) : undefined
+        });
+        return saveDiagnosisFields(list);
+    }
+    function updateDiagnosisField(key, patch) {
+        var list = loadDiagnosisFields();
+        var idx = list.findIndex(function(f){ return f.key === key; });
+        if (idx < 0) return false;
+        list[idx] = Object.assign({}, list[idx], patch);
+        return saveDiagnosisFields(list);
+    }
+    function deleteDiagnosisField(key) {
+        var list = loadDiagnosisFields();
+        var filtered = list.filter(function(f){ return f.key !== key; });
+        if (filtered.length === list.length) return false;
+        return saveDiagnosisFields(filtered);
+    }
+    function resetDiagnosisFields() {
+        _write(KEYS.DIAGNOSIS_FIELDS, JSON.parse(JSON.stringify(DEFAULT_DIAGNOSIS_FIELDS)));
+        return loadDiagnosisFields();
+    }
+
     // ========== 政策收藏 ==========
     // 收藏种子（首次进入"我的收藏"时自动可见；本地已有则不覆盖，只补入）
     const DEFAULT_POLICY_FAVORITES = [
@@ -4013,6 +4126,12 @@
         saveQualRules,
         saveConditionTypes,
         resetConditionTypes,
+        loadDiagnosisFields,
+        saveDiagnosisFields,
+        addDiagnosisField,
+        updateDiagnosisField,
+        deleteDiagnosisField,
+        resetDiagnosisFields,
         loadPolicyFavorites,
         isPolicyFavorited,
         togglePolicyFavorite,

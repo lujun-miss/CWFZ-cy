@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测评字段字典 - 策源易答运营平台</title>
+    <link href="libs/css/tailwind.css" rel="stylesheet">
+    <link href="libs/css/font-awesome.min.css" rel="stylesheet">
+    <script src="data-bridge.js?v=20261208"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+        .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #fff; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        .toast-success { background: linear-gradient(90deg,#10b981,#059669); }
+        .toast-error   { background: linear-gradient(90deg,#ef4444,#dc2626); }
+        .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 80; display: flex; align-items: center; justify-content: center; }
+        .modal-mask.hidden { display: none; }
+        .type-badge { font-size: 10px; padding: 2px 8px; border-radius: 9999px; font-weight: 700; }
+        .type-number { background: #dbeafe; color: #1d4ed8; }
+        .type-array  { background: #fce7f3; color: #be185d; }
+        .type-bool   { background: #d1fae5; color: #047857; }
+        .type-date   { background: #fef3c7; color: #b45309; }
+        .type-enum   { background: #ede9fe; color: #6d28d9; }
+        .type-string { background: #f1f5f9; color: #475569; }
+        .type-count  { background: #f0fdf4; color: #166534; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- 顶栏 -->
+<header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center">
+            <i class="fa fa-table text-white text-sm"></i>
+        </div>
+        <div>
+            <h1 class="text-base font-black text-slate-900">科创测评 · 指标字段字典</h1>
+            <p class="text-[10px] text-slate-400 mt-0.5">维护测评规则引擎下拉可选用的指标字段，diagnosis-rules 模板引擎实时读取</p>
+        </div>
+    </div>
+    <div class="flex items-center space-x-2">
+        <button onclick="resetToDefault()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition-all">
+            <i class="fa fa-rotate-left mr-1.5"></i>恢复默认
+        </button>
+        <button onclick="openAddModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-xs font-bold text-white shadow-sm transition-all">
+            <i class="fa fa-plus mr-1.5"></i>新增字段
+        </button>
+    </div>
+</header>
+
+<div class="max-w-6xl mx-auto px-6 py-6 space-y-5">
+    <!-- 说明 -->
+    <div class="rounded-2xl bg-indigo-50 border border-indigo-100 px-5 py-4 text-[11.5px] text-indigo-700 leading-relaxed">
+        <div class="font-bold mb-1"><i class="fa fa-info-circle mr-1"></i>谁在读这些字段？</div>
+        <b>diagnosis-rules.html</b>（测评规则配置页）里 6 种规则模板的「字段下拉菜单」全部来自这里。保存后模板引擎的下拉 <b>实时刷新</b>，运营创建/编辑硬性指标和评分项时能立即看到新字段。
+        <div class="mt-2 grid grid-cols-4 gap-2 text-[11px]">
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">number / array</div><div class="text-indigo-600 mt-0.5">占比达标、数量达标、得分映射</div></div>
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">bool</div><div class="text-indigo-600 mt-0.5">条件选择、多条件组合</div></div>
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">enum / string</div><div class="text-indigo-600 mt-0.5">条件选择（有预设值）</div></div>
+            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">date</div><div class="text-indigo-600 mt-0.5">数量达标（自动算年限）</div></div>
+        </div>
+    </div>
+
+    <!-- 统计 + 搜索 -->
+    <div class="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex items-center justify-between">
+        <div class="text-xs font-bold text-slate-700"><i class="fa fa-list-ul text-indigo-500 mr-1.5"></i>共 <span id="countBadge" class="text-indigo-600"></span> 个字段 · <span id="sourceBadge" class="text-slate-500"></span></div>
+        <div class="flex items-center space-x-2">
+            <input id="searchInput" oninput="renderGroups()" placeholder="🔍 搜索 key 或名称..." class="w-64 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <select id="filterSource" onchange="renderGroups()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                <option value="all">全部分组</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 分组列表 -->
+    <div id="groups"></div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div id="editModal" class="modal-mask hidden" onclick="if(event.target===this)closeModal()">
+    <div class="bg-white rounded-2xl shadow-xl w-[520px] max-w-[95vw] overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 id="modalTitle" class="text-sm font-black text-slate-800 flex items-center">
+                <i class="fa fa-table text-indigo-500 mr-2"></i>新增指标字段
+            </h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="px-5 py-5 space-y-4">
+            <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1.5">唯一标识（key）<span class="text-slate-400 font-normal">英文小驼峰，新增后不可修改</span></label>
+                <input id="fKey" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" placeholder="例如：formRevenue">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">显示名称</label>
+                    <input id="fLabel" type="text" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="例如：营业收入">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1.5">数据类型</label>
+                    <select id="fType" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="number">number（数值）</option>
+                        <option value="array">array（近三年数组）</option>
+                        <option value="bool">bool（是/否）</option>
+                        <option value="date">date（日期，自动算年限）</option>
+                        <option value="enum">enum（枚举）</option>
+                        <option value="string">string（文本）</option>
+                        <option value="count">count（数量统计）</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1.5">来源分组</label>
+                <input id="fSource" type="text" list="sourceList" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="例如：财务数据">
+                <datalist id="sourceList"></datalist>
+            </div>
+            <div id="enumRow" class="hidden">
+                <label class="text-xs font-bold text-slate-700 block mb-1.5">枚举值（每行一个）</label>
+                <textarea id="fOptions" rows="3" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" placeholder="国家级&#10;省级&#10;市级"></textarea>
+            </div>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end space-x-2">
+            <button onclick="closeModal()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50">取消</button>
+            <button onclick="saveField()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-xs font-bold text-white">确认保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+var ALL = [];
+var editingKey = null;
+var GROUP_ORDER = ['基础信息','荣誉资质','知识产权','数字化','研发管理','财务数据','派生指标','基础资格','核心指标','专业化','精细化','特色化','新颖化','产业链','品牌化','自定义'];
+
+function init() {
+    ALL = DataBridge.loadDiagnosisFields();
+    // 来源下拉
+    var sources = [...new Set(ALL.map(function(f){ return f.source; }))];
+    sources.sort(function(a,b){ return GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b); });
+    var sel = document.getElementById('filterSource');
+    sources.forEach(function(s){
+        var o = document.createElement('option');
+        o.value = s; o.textContent = s;
+        sel.appendChild(o);
+    });
+    var dl = document.getElementById('sourceList');
+    sources.forEach(function(s){
+        var o = document.createElement('option'); o.value = s; dl.appendChild(o);
+    });
+    renderGroups();
+}
+
+function renderGroups() {
+    var q = document.getElementById('searchInput').value.trim().toLowerCase();
+    var fs = document.getElementById('filterSource').value;
+    var filtered = ALL.filter(function(f){
+        if (fs !== 'all' && f.source !== fs) return false;
+        if (q && !(f.key.toLowerCase().includes(q) || f.label.toLowerCase().includes(q))) return false;
+        return true;
+    });
+    document.getElementById('countBadge').textContent = filtered.length;
+    // 按 source 分组
+    var groups = {};
+    filtered.forEach(function(f){
+        if (!groups[f.source]) groups[f.source] = [];
+        groups[f.source].push(f);
+    });
+    // 排序
+    var srcs = Object.keys(groups).sort(function(a,b){ return GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b); });
+    var html = '';
+    srcs.forEach(function(src){
+        var items = groups[src];
+        var typeCount = {};
+        items.forEach(function(f){ typeCount[f.type] = (typeCount[f.type]||0) + 1; });
+        var typeBadges = Object.keys(typeCount).map(function(t){
+            return '<span class="type-badge type-' + t + '">' + t + ' ×' + typeCount[t] + '</span>';
+        }).join(' ');
+        html += '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-4">';
+        html += '<div class="px-5 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">';
+        html += '<div class="flex items-center gap-2"><i class="fa fa-folder text-indigo-400"></i><span class="text-xs font-black text-slate-700">' + src + '</span><span class="text-[10px] text-slate-400">· ' + items.length + ' 个</span></div>';
+        html += '<div class="flex items-center gap-1">' + typeBadges + '</div>';
+        html += '</div><table class="w-full text-sm"><thead><tr class="bg-white text-slate-400 text-[11px]">';
+        html += '<th class="px-4 py-2 text-left font-bold w-52">字段 key</th>';
+        html += '<th class="px-4 py-2 text-left font-bold">显示名称</th>';
+        html += '<th class="px-4 py-2 text-center font-bold w-24">类型</th>';
+        html += '<th class="px-4 py-2 text-center font-bold w-36">操作</th>';
+        html += '</tr></thead><tbody class="divide-y divide-slate-50">';
+        items.forEach(function(f){
+            html += '<tr class="hover:bg-indigo-50/30">';
+            html += '<td class="px-4 py-2.5 font-mono text-[11px] text-indigo-600">' + f.key + '</td>';
+            html += '<td class="px-4 py-2.5 text-slate-700">' + (f.label || '') + '</td>';
+            html += '<td class="px-4 py-2.5 text-center"><span class="type-badge type-' + f.type + '">' + f.type + '</span></td>';
+            html += '<td class="px-4 py-2.5 text-center">';
+            html += '<button onclick="openEditModal(\'' + f.key + '\')" class="text-indigo-600 hover:text-indigo-800 font-bold text-[11px] mr-3"><i class="fa fa-edit mr-0.5"></i>编辑</button>';
+            html += '<button onclick="deleteField(\'' + f.key + '\')" class="text-red-500 hover:text-red-700 font-bold text-[11px]"><i class="fa fa-trash mr-0.5"></i>删除</button>';
+            html += '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+    });
+    document.getElementById('groups').innerHTML = html || '<div class="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center text-slate-400">没有匹配的字段</div>';
+    // source 统计
+    var allSrcs = [...new Set(ALL.map(function(f){ return f.source; }))];
+    document.getElementById('sourceBadge').textContent = '分 ' + allSrcs.length + ' 个来源分组';
+}
+
+function openAddModal() {
+    editingKey = null;
+    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-table text-indigo-500 mr-2"></i>新增指标字段';
+    document.getElementById('fKey').disabled = false;
+    document.getElementById('fKey').value = '';
+    document.getElementById('fLabel').value = '';
+    document.getElementById('fType').value = 'number';
+    document.getElementById('fSource').value = '';
+    document.getElementById('fOptions').value = '';
+    document.getElementById('enumRow').classList.add('hidden');
+    document.getElementById('editModal').classList.remove('hidden');
+}
+
+function openEditModal(key) {
+    var f = ALL.find(function(x){ return x.key === key; });
+    if (!f) return;
+    editingKey = key;
+    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-table text-indigo-500 mr-2"></i>编辑指标字段';
+    document.getElementById('fKey').disabled = true;
+    document.getElementById('fKey').value = f.key;
+    document.getElementById('fLabel').value = f.label || '';
+    document.getElementById('fType').value = f.type || 'string';
+    document.getElementById('fSource').value = f.source || '自定义';
+    document.getElementById('fOptions').value = (f.options || []).join('\n');
+    document.getElementById('enumRow').classList.toggle('hidden', f.type !== 'enum');
+    document.getElementById('editModal').classList.remove('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    document.getElementById('fType').addEventListener('change', function(){
+        document.getElementById('enumRow').classList.toggle('hidden', this.value !== 'enum');
+    });
+});
+
+function closeModal() {
+    document.getElementById('editModal').classList.add('hidden');
+}
+
+function saveField() {
+    var key = document.getElementById('fKey').value.trim();
+    var label = document.getElementById('fLabel').value.trim();
+    var type = document.getElementById('fType').value;
+    var source = document.getElementById('fSource').value.trim() || '自定义';
+    var options = type === 'enum'
+        ? document.getElementById('fOptions').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean)
+        : undefined;
+    if (!key || !label) { toast('key 和名称必填', 'error'); return; }
+
+    if (editingKey) {
+        // 更新
+        var patch = { label: label, type: type, source: source };
+        if (options !== undefined) patch.options = options;
+        DataBridge.updateDiagnosisField(editingKey, patch);
+        toast('已更新：' + key, 'success');
+    } else {
+        if (ALL.some(function(f){ return f.key === key; })) { toast('key 已存在', 'error'); return; }
+        DataBridge.addDiagnosisField({ key: key, label: label, type: type, source: source, options: options });
+        toast('已新增：' + key, 'success');
+    }
+    ALL = DataBridge.loadDiagnosisFields();
+    closeModal();
+    renderGroups();
+}
+
+function deleteField(key) {
+    if (!confirm('确认删除字段 ' + key + '？使用该字段的规则模板下拉将不再显示它，但已保存的规则不受影响。')) return;
+    DataBridge.deleteDiagnosisField(key);
+    ALL = DataBridge.loadDiagnosisFields();
+    toast('已删除', 'success');
+    renderGroups();
+}
+
+function resetToDefault() {
+    if (!confirm('确认恢复默认字段字典？当前所有自定义字段将被清除，默认种子数据将重新写入。')) return;
+    ALL = DataBridge.resetDiagnosisFields();
+    toast('已恢复默认', 'success');
+    renderGroups();
+}
+
+function toast(msg, type) {
+    var t = document.getElementById('toast');
+    t.className = 'toast toast-' + (type || 'success');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2000);
+}
+
+init();
+</script>
+</body>
+</html>

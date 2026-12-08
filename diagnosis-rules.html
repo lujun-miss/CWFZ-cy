@@ -140,7 +140,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20261013a"></script>
+    <script src="data-bridge.js?v=20261208a"></script>
     <script>
     // ============ 字段中文映射表（运营下拉菜单数据源） ============
     // 每个字段：{ key: '变量名', label: '中文显示', type: 'number'|'array'|'bool'|'date'|'string', source: '员工表'|'财务表'|... }
@@ -218,6 +218,19 @@
         { key: 'formRdStaff',   label: '研发人员占比（派生）',   type: 'number', source: '派生指标(自动计算)', deprecated: true },
         { key: 'formDebt',      label: '资产负债率（派生%）',    type: 'number', source: '派生指标(自动计算)', deprecated: true }
     ];
+
+    // 从 DataBridge 读取运营后台配置的字段字典，bridge 优先覆盖硬编码默认值
+    try {
+        var _bridge = (typeof DataBridge !== 'undefined' && DataBridge.loadDiagnosisFields)
+            ? DataBridge.loadDiagnosisFields() : null;
+        if (Array.isArray(_bridge) && _bridge.length > 0) {
+            var _bk = new Set();
+            _bridge.forEach(function(f){ _bk.add(f.key); });
+            // bridge 里的字段放前面（运营配置优先），FIELD_MAP 里 bridge 没有的 deprecated/旧字段放后面兜底
+            var _tail = FIELD_MAP.filter(function(f){ return !_bk.has(f.key); });
+            FIELD_MAP = _bridge.concat(_tail);
+        }
+    } catch(e) { console.warn('DataBridge 未就绪，使用内置 FIELD_MAP'); }
 
     // ============ 规则模板定义 ============
     // 每个模板有：id、中文名、图标、适用场景、配置字段、DSL 翻译函数、自然语言预览函数
