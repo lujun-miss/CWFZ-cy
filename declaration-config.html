@@ -133,10 +133,10 @@
                 <div class="text-[10.5px] text-slate-400" id="addProjHint">
                     <i class="fa fa-lightbulb-o mr-1 text-amber-400"></i>一个<b class="text-slate-700">申报类型 = 一个项目</b>（如"高新技术企业认定"这一个项目，挂全国+省+市+区县所有高企政策）。已存在的类型已置灰，到左侧列表点「AI 重生成」刷新材料包；全新业务类型才可新建。
                 </div>
-                <div id="addProjFlowWrap" class="relative">
-                    <span onclick="toggleAddProjFlowTip(event)" class="add-proj-qmark" title="查看政策读取与材料生成说明">?</span>
-                    <button id="addProjNextBtn" onclick="addProjNext()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-100">下一步<i class="fa fa-arrow-right ml-1"></i></button>
-                    <div id="addProjFlowTip" class="add-proj-flow-tip hidden text-[11px] text-slate-600 leading-relaxed">
+                <div class="flex items-center gap-2">
+                    <div id="addProjFlowWrap" class="relative">
+                        <span onclick="toggleAddProjFlowTip(event)" class="add-proj-qmark" title="查看政策读取与材料生成说明">?</span>
+                        <div id="addProjFlowTip" class="add-proj-flow-tip hidden text-[11px] text-slate-600 leading-relaxed">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[11.5px] font-black text-slate-800"><i class="fa fa-sitemap text-blue-500 mr-1"></i>政策读取与材料生成</span>
                             <i class="fa fa-times text-slate-300 hover:text-slate-500 cursor-pointer" onclick="event.stopPropagation(); toggleAddProjFlowTip(event)"></i>
@@ -148,6 +148,8 @@
                             <li class="flex gap-1.5"><span class="flex-shrink-0 w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[9px] font-black flex items-center justify-center mt-[1px]">4</span><span>同一申报类型的全国/省/市/区县政策，统一归在这<b class="text-slate-700">一个项目</b>下，便于集中维护。</span></li>
                         </ol>
                     </div>
+                    </div>
+                    <button id="addProjNextBtn" onclick="addProjNext()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-100 whitespace-nowrap">下一步<i class="fa fa-arrow-right ml-1"></i></button>
                 </div>
             </div>
         </div>
@@ -244,7 +246,7 @@
     </div>
 
 <script src="region-data.js?v=20261127"></script>
-<script src="data-bridge.js?v=20261014c"></script>
+<script src="data-bridge.js?v=20261209"></script>
 <script>
     let PROJECTS = [];
     let CURRENT_ID = null;
@@ -2107,15 +2109,12 @@
         if (s === 1) {
             if (!ADD_PROJ.mode) { showToast('请先选择创建方式（挂政策创建 / 手动创建）', 'error'); return; }
             if (!String(ADD_PROJ.manualName || '').trim()) { showToast('请填写项目名称', 'error'); return; }
-            // 手动模式跳过 Step 2 的政策区，Step 2 只显示 AI 开关
             addProjStep(2);
             return;
         }
         if (s === 2) {
-            // Step 2 直接 Finalize（项目名 + AI 开关已在 Step 2 里）
-            if (!ADD_PROJ.selectedIds.length && ADD_PROJ.mode !== 'manual') {
-                showToast('请至少勾选一份政策，或返回上一步选择手动创建', 'error'); return;
-            }
+            // 挂政策模式也允许不挂政策（selectedIds 为空）——直接建空项目，后续自己加材料
+            // 手动模式原本就不需要 selectedIds
             addProjFinalize();
             return;
         }

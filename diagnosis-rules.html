@@ -140,7 +140,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20261208a"></script>
+    <script src="data-bridge.js?v=20261209"></script>
     <script>
     // ============ 字段中文映射表（运营下拉菜单数据源） ============
     // 每个字段：{ key: '变量名', label: '中文显示', type: 'number'|'array'|'bool'|'date'|'string', source: '员工表'|'财务表'|... }
@@ -414,8 +414,27 @@
     function opOptions() {
         return ['>=','<=','>','<','==','!='];
     }
+    // filter 字符串 → 可能属于哪些模板 id（用于反推）
+    var FILTER_TO_TPL_IDS = {
+        'number|array':     ['ratio','linear'],
+        'number|date':      ['quantity'],
+        'bool|enum|string': ['condition','multiCondition'],
+        'number':           ['scoreMap','linear'],
+        'number|array|date':['ratio','quantity','linear'],
+        'bool|enum':        ['condition','multiCondition']
+    };
     function fieldOptions(filter) {
-        var list = filter ? FIELD_MAP.filter(function(f){ return filter.includes(f.type); }) : FIELD_MAP;
+        var possibleTplIds = FILTER_TO_TPL_IDS[filter] || [];
+        var list = FIELD_MAP.filter(function(f){
+            // 1. 优先：运营显式配过 applicableTemplates → 按它过滤
+            if (Array.isArray(f.applicableTemplates) && f.applicableTemplates.length > 0) {
+                return f.applicableTemplates.some(function(id){ return possibleTplIds.indexOf(id) >= 0; });
+            }
+            // 2. fallback：老逻辑（按 type 匹配 filter）
+            if (!filter) return true;
+            if (f.type === 'count') return filter.includes('number');
+            return filter.includes(f.type);
+        });
         return list.map(function(f){ return { value: f.key, label: f.label, type: f.type, source: f.source }; });
     }
     function escapeHtml(s) {

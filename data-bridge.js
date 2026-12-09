@@ -3964,6 +3964,21 @@
         DEFAULT_DIAGNOSIS_FIELDS.forEach(function(d) {
             if (!existKeys.has(d.key)) list.push(JSON.parse(JSON.stringify(d)));
         });
+        // 自动推导 applicableTemplates：没有显式配置的字段，根据 type 算默认值
+        var TYPE_TPL = { // type → 适用模板 id 列表
+            number: ['ratio','quantity','scoreMap','linear'],
+            array:  ['ratio','linear'],
+            bool:   ['condition','multiCondition'],
+            enum:   ['condition','multiCondition'],
+            string: ['condition','multiCondition'],
+            date:   ['quantity'],
+            count:  ['ratio','quantity']
+        };
+        list.forEach(function(f){
+            if (!Array.isArray(f.applicableTemplates)) {
+                f.applicableTemplates = (TYPE_TPL[f.type] || []).slice();
+            }
+        });
         // 只有补入时才持久化
         if (!raw || DEFAULT_DIAGNOSIS_FIELDS.some(function(d){ return !existKeys.has(d.key); })) {
             _write(KEYS.DIAGNOSIS_FIELDS, list);

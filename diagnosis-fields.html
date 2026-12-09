@@ -6,7 +6,7 @@
     <title>测评字段字典 - 策源易答运营平台</title>
     <link href="libs/css/tailwind.css" rel="stylesheet">
     <link href="libs/css/font-awesome.min.css" rel="stylesheet">
-    <script src="data-bridge.js?v=20261208"></script>
+    <script src="data-bridge.js?v=20261209"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
         .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #fff; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
@@ -97,7 +97,7 @@
                 </div>
                 <div>
                     <label class="text-xs font-bold text-slate-700 block mb-1.5">数据类型</label>
-                    <select id="fType" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select id="fType" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" onchange="updateTypeHint()">
                         <option value="number">number（数值）</option>
                         <option value="array">array（近三年数组）</option>
                         <option value="bool">bool（是/否）</option>
@@ -106,6 +106,7 @@
                         <option value="string">string（文本）</option>
                         <option value="count">count（数量统计）</option>
                     </select>
+                    <div id="typeHint" class="mt-1.5 text-[10.5px] text-slate-500 leading-relaxed"></div>
                 </div>
             </div>
             <div>
@@ -129,9 +130,50 @@
 <div id="toast" class="toast"></div>
 
 <script>
-var ALL = [];
+    // 6 种规则模板的 id → 显示名映射（跟 diagnosis-rules.html 里的模板 id 一致）
+    var TEMPLATE_LIST = [
+        { id: 'ratio',           label: '占比达标',     color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+        { id: 'quantity',        label: '数量达标',     color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+        { id: 'condition',       label: '条件选择',     color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+        { id: 'multiCondition',  label: '多条件组合',   color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+        { id: 'scoreMap',        label: '得分映射',     color: 'bg-amber-100 text-amber-700 border-amber-200' },
+        { id: 'linear',          label: '线性计算',     color: 'bg-purple-100 text-purple-700 border-purple-200' }
+    ];
+    var ALL = [];
 var editingKey = null;
 var GROUP_ORDER = ['基础信息','荣誉资质','知识产权','数字化','研发管理','财务数据','派生指标','基础资格','核心指标','专业化','精细化','特色化','新颖化','产业链','品牌化','自定义'];
+
+// type → 可用于哪些规则模板（diagnosis-rules.html 里 6 种模板）
+var TYPE_RULE_MAP = {
+    number: { rules: ['占比达标 · 分子/分母', '数量达标 · 指标', '得分映射 · 参考字段', '线性计算 · 因子'], color: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
+    array:  { rules: ['占比达标 · 分子/分母（自动 sum 近三年）', '线性计算 · 因子'], color: 'bg-pink-50 text-pink-600 border-pink-100' },
+    bool:   { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-emerald-50 text-emerald-600 border-emerald-100' },
+    enum:   { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-purple-50 text-purple-600 border-purple-100' },
+    string: { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-slate-50 text-slate-600 border-slate-200' },
+    date:   { rules: ['数量达标 · 指标（自动算年限）'], color: 'bg-amber-50 text-amber-600 border-amber-100' },
+    count:  { rules: ['占比达标 · 分子/分母', '数量达标 · 指标'], color: 'bg-green-50 text-green-600 border-green-100' }
+};
+function typeRules(type) {
+    return TYPE_RULE_MAP[type] || { rules: ['自定义（未在模板中使用）'], color: 'bg-slate-50 text-slate-500 border-slate-200' };
+}
+
+// 点击徽章切换该字段是否适用某模板 → 直接持久化
+function toggleTpl(key, tplId) {
+    var f = ALL.find(function(x){ return x.key === key; });
+    if (!f) return;
+    var list = f.applicableTemplates || [];
+    var idx = list.indexOf(tplId);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(tplId);
+    DataBridge.updateDiagnosisField(key, { applicableTemplates: list });
+    f.applicableTemplates = list;
+    renderGroups();
+    toast(idx >= 0 ? '已从「' + tplLabel(tplId) + '」移除' : '已加入「' + tplLabel(tplId) + '」', 'success');
+}
+function tplLabel(id) {
+    var t = TEMPLATE_LIST.find(function(x){ return x.id === id; });
+    return t ? t.label : id;
+}
 
 function init() {
     ALL = DataBridge.loadDiagnosisFields();
@@ -184,13 +226,20 @@ function renderGroups() {
         html += '<th class="px-4 py-2 text-left font-bold w-52">字段 key</th>';
         html += '<th class="px-4 py-2 text-left font-bold">显示名称</th>';
         html += '<th class="px-4 py-2 text-center font-bold w-24">类型</th>';
+        html += '<th class="px-4 py-2 text-left font-bold">适用规则（模板下拉）</th>';
         html += '<th class="px-4 py-2 text-center font-bold w-36">操作</th>';
         html += '</tr></thead><tbody class="divide-y divide-slate-50">';
         items.forEach(function(f){
+            var applied = f.applicableTemplates || [];
             html += '<tr class="hover:bg-indigo-50/30">';
             html += '<td class="px-4 py-2.5 font-mono text-[11px] text-indigo-600">' + f.key + '</td>';
             html += '<td class="px-4 py-2.5 text-slate-700">' + (f.label || '') + '</td>';
             html += '<td class="px-4 py-2.5 text-center"><span class="type-badge type-' + f.type + '">' + f.type + '</span></td>';
+            html += '<td class="px-4 py-2.5"><div class="flex flex-wrap gap-1">' + TEMPLATE_LIST.map(function(t){
+                var on = applied.indexOf(t.id) >= 0;
+                var cls = on ? t.color + ' cursor-pointer' : 'bg-slate-50 text-slate-400 border-slate-200 cursor-pointer line-through';
+                return '<span onclick="toggleTpl(\'' + f.key + '\',\'' + t.id + '\')" class="px-1.5 py-0.5 border rounded text-[10px] font-bold select-none hover:opacity-80 transition ' + cls + '">' + t.label + '</span>';
+            }).join('') + '</div></td>';
             html += '<td class="px-4 py-2.5 text-center">';
             html += '<button onclick="openEditModal(\'' + f.key + '\')" class="text-indigo-600 hover:text-indigo-800 font-bold text-[11px] mr-3"><i class="fa fa-edit mr-0.5"></i>编辑</button>';
             html += '<button onclick="deleteField(\'' + f.key + '\')" class="text-red-500 hover:text-red-700 font-bold text-[11px]"><i class="fa fa-trash mr-0.5"></i>删除</button>';
@@ -214,6 +263,7 @@ function openAddModal() {
     document.getElementById('fSource').value = '';
     document.getElementById('fOptions').value = '';
     document.getElementById('enumRow').classList.add('hidden');
+    updateTypeHint();
     document.getElementById('editModal').classList.remove('hidden');
 }
 
@@ -229,6 +279,7 @@ function openEditModal(key) {
     document.getElementById('fSource').value = f.source || '自定义';
     document.getElementById('fOptions').value = (f.options || []).join('\n');
     document.getElementById('enumRow').classList.toggle('hidden', f.type !== 'enum');
+    updateTypeHint();
     document.getElementById('editModal').classList.remove('hidden');
 }
 
@@ -240,6 +291,13 @@ document.addEventListener('DOMContentLoaded', function(){
 
 function closeModal() {
     document.getElementById('editModal').classList.add('hidden');
+}
+
+function updateTypeHint() {
+    var t = document.getElementById('fType').value;
+    var info = typeRules(t);
+    // 简化：直接把规则名连成一行，短而清晰
+    document.getElementById('typeHint').textContent = '自动出现在规则模板下拉：' + info.rules.join(' ｜ ');
 }
 
 function saveField() {
