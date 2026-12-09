@@ -222,20 +222,20 @@
                     </div>
                 </div>
 
-                <!-- 订单生成规则（拆单 vs 合单） -->
+                <!-- 订单结构 -->
                 <div>
                     <div class="flex items-center gap-2 mb-2">
                         <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-[10px] font-black flex items-center justify-center">4</span>
-                        <p class="text-[12px] font-black text-slate-800">订单怎么来的？拆单 vs 合单</p>
+                        <p class="text-[12px] font-black text-slate-800">一个订单包含多个服务项</p>
                     </div>
                     <div class="ml-7 space-y-2 text-[11px] text-slate-600 leading-relaxed">
                         <div class="bg-indigo-50 rounded-lg p-2.5 border border-indigo-100">
-                            <p class="text-[11px] font-black text-indigo-700 mb-0.5"><i class="fa fa-shopping-cart mr-1"></i>购物车手动加多个商品 → <b class="text-indigo-700">拆单</b></p>
-                            <p class="text-[11px] text-slate-500">结算时每个商品生成独立订单，各自有进度条、各自评价、各自售后退款，互不影响。</p>
+                            <p class="text-[11px] font-black text-indigo-700 mb-0.5"><i class="fa fa-shopping-cart mr-1"></i>购物车结算 → <b class="text-indigo-700">一个订单</b>（含多个服务项）</p>
+                            <p class="text-[11px] text-slate-500">结算时不管购物车里有多少件商品，都合并生成一笔订单。订单详情里可以看到每个服务项，<b>各自有独立的服务进度</b>，没推进的就显示「待开始」。</p>
                         </div>
                         <div class="bg-emerald-50 rounded-lg p-2.5 border border-emerald-100">
-                            <p class="text-[11px] font-black text-emerald-700 mb-0.5"><i class="fa fa-paperclip mr-1"></i>顾问推送定制化套餐 → <b class="text-emerald-700">合单</b></p>
-                            <p class="text-[11px] text-slate-500">一个订单内含多个商品（items 数组），既有商城选的标准商品，也有顾问跟客户聊出来的<b>自定义服务</b>（上门辅导、材料代拟等）。</p>
+                            <p class="text-[11px] font-black text-emerald-700 mb-0.5"><i class="fa fa-paperclip mr-1"></i>顾问推送定制化套餐 → <b class="text-emerald-700">专属订单</b></p>
+                            <p class="text-[11px] text-slate-500">顾问跟客户聊出来的专属方案，既有商城上架的标准服务，也有<b>自定义服务项</b>（上门辅导、材料代拟等），统一按一个订单管理。</p>
                         </div>
                     </div>
                 </div>
@@ -247,9 +247,9 @@
                         <p class="text-[12px] font-black text-slate-800">评价怎么算到商品评分上？</p>
                     </div>
                     <div class="ml-7 text-[11px] text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-2.5 border border-slate-100 space-y-1.5">
-                        <p>① <b>单品/拆单订单</b>：用户买了「软著登记」，给了 5 星评价 → 软著登记这张商品卡的评价列表就新增一条 5 星。</p>
-                        <p>② <b>Bundle 定制化套餐</b>：用户买了「高企辅导 + 软著登记 + 上门辅导」套餐，整体评了 5 星 → 套餐里<b>有商城编号的</b>（高企、软著）各多一条 5 星评价；上门辅导这种顾问临时加的自定义服务没有商城编号，不计入任何商品评分。</p>
-                        <p>③ <b>商城商品卡上显示的评分</b> = 该商品所有真实用户评价的平均分。</p>
+                        <p>① 用户给整笔订单打分（如 5 星），这笔订单里<b>每个有商城编号的服务项</b>都各算一条评价。</p>
+                        <p>② 顾问临时加的自定义服务项（上门辅导、材料代拟等）没有商城编号，不计入任何商品评分。</p>
+                        <p>③ 商城商品卡上显示的评分 = 该商品所有真实用户评价的平均分。</p>
                     </div>
                 </div>
 
