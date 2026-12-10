@@ -110,6 +110,12 @@
                 </div>
             </div>
             <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1.5">适用规则模板 <span class="text-slate-400 font-normal">（默认按数据类型自动分配，可手动调整）</span></label>
+                <div id="modalTplArea" class="flex flex-wrap gap-1.5 min-h-[32px] p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                    <!-- 动态渲染 -->
+                </div>
+            </div>
+            <div>
                 <label class="text-xs font-bold text-slate-700 block mb-1.5">来源分组</label>
                 <input id="fSource" type="text" list="sourceList" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="例如：财务数据">
                 <datalist id="sourceList"></datalist>
@@ -141,6 +147,8 @@
     ];
     var ALL = [];
 var editingKey = null;
+var modalTplIds = []; // 弹窗里当前勾选的模板 id（临时状态）
+var modalTplManual = false; // 用户是否手动改过（true 时 type 改变不自动重置）
 var GROUP_ORDER = ['基础信息','荣誉资质','知识产权','数字化','研发管理','财务数据','派生指标','基础资格','核心指标','专业化','精细化','特色化','新颖化','产业链','品牌化','自定义'];
 
 // type → 可用于哪些规则模板（diagnosis-rules.html 里 6 种模板）
@@ -255,6 +263,8 @@ function renderGroups() {
 
 function openAddModal() {
     editingKey = null;
+    modalTplManual = false;
+    modalTplIds = [];
     document.getElementById('modalTitle').innerHTML = '<i class="fa fa-table text-indigo-500 mr-2"></i>新增指标字段';
     document.getElementById('fKey').disabled = false;
     document.getElementById('fKey').value = '';
@@ -271,6 +281,14 @@ function openEditModal(key) {
     var f = ALL.find(function(x){ return x.key === key; });
     if (!f) return;
     editingKey = key;
+    // 加载已有的 applicableTemplates：有就用它（manual=true），没有就按 type 默认
+    if (Array.isArray(f.applicableTemplates) && f.applicableTemplates.length > 0) {
+        modalTplManual = true;
+        modalTplIds = f.applicableTemplates.slice();
+    } else {
+        modalTplManual = false;
+        modalTplIds = [];
+    }
     document.getElementById('modalTitle').innerHTML = '<i class="fa fa-table text-indigo-500 mr-2"></i>编辑指标字段';
     document.getElementById('fKey').disabled = true;
     document.getElementById('fKey').value = f.key;
@@ -298,6 +316,48 @@ function updateTypeHint() {
     var info = typeRules(t);
     // 简化：直接把规则名连成一行，短而清晰
     document.getElementById('typeHint').textContent = '自动出现在规则模板下拉：' + info.rules.join(' ｜ ');
+
+    // 同步更新弹窗里的适用规则模板 badge
+    // 只有当用户还没手动勾选过（modalTplManual=false）时，才按 type 自动重置
+    if (!modalTplManual) {
+        // 从 TYPE_TPL（data-bridge 里 type→模板 id 的映射）取默认模板
+        // 本地同一份映射（简化：直接用跟 TYPE_TPL 对应的 id 列表）
+        var typeDefaultIds = typeToDefaultTplIds(t);
+        modalTplIds = typeDefaultIds.slice();
+    }
+    renderModalTplArea();
+}
+
+// type → 默认适用模板 id 列表（跟 data-bridge.js TYPE_TPL 一致）
+function typeToDefaultTplIds(type) {
+    var map = {
+        number: ['ratio','quantity','scoreMap','linear'],
+        array:  ['ratio','linear'],
+        bool:   ['condition','multiCondition'],
+        enum:   ['condition','multiCondition'],
+        string: ['condition','multiCondition'],
+        date:   ['quantity'],
+        count:  ['ratio','quantity']
+    };
+    return map[type] || [];
+}
+
+function renderModalTplArea() {
+    var container = document.getElementById('modalTplArea');
+    container.innerHTML = TEMPLATE_LIST.map(function(tpl){
+        var on = modalTplIds.indexOf(tpl.id) >= 0;
+        return '<button type="button" onclick="toggleModalTpl(\'' + tpl.id + '\')" class="px-2.5 py-1 rounded-full border text-[11px] font-semibold transition ' +
+            (on ? tpl.color + ' line-through-opacity-100' : 'bg-slate-50 text-slate-400 border-slate-200 line-through') + '">' +
+            tpl.label + '</button>';
+    }).join('');
+}
+
+function toggleModalTpl(tplId) {
+    var idx = modalTplIds.indexOf(tplId);
+    if (idx >= 0) modalTplIds.splice(idx, 1);
+    else modalTplIds.push(tplId);
+    modalTplManual = true; // 标记为手动改了，type 改变时不再自动重置
+    renderModalTplArea();
 }
 
 function saveField() {
@@ -308,17 +368,19 @@ function saveField() {
     var options = type === 'enum'
         ? document.getElementById('fOptions').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean)
         : undefined;
+    // 读当前弹窗里勾的模板（如果手动改过就用手动的，没改过就用 type 默认的）
+    var finalTplIds = modalTplManual ? modalTplIds : typeToDefaultTplIds(type);
     if (!key || !label) { toast('key 和名称必填', 'error'); return; }
 
     if (editingKey) {
         // 更新
-        var patch = { label: label, type: type, source: source };
+        var patch = { label: label, type: type, source: source, applicableTemplates: finalTplIds.slice() };
         if (options !== undefined) patch.options = options;
         DataBridge.updateDiagnosisField(editingKey, patch);
         toast('已更新：' + key, 'success');
     } else {
         if (ALL.some(function(f){ return f.key === key; })) { toast('key 已存在', 'error'); return; }
-        DataBridge.addDiagnosisField({ key: key, label: label, type: type, source: source, options: options });
+        DataBridge.addDiagnosisField({ key: key, label: label, type: type, source: source, options: options, applicableTemplates: finalTplIds.slice() });
         toast('已新增：' + key, 'success');
     }
     ALL = DataBridge.loadDiagnosisFields();
