@@ -49,23 +49,11 @@
 </header>
 
 <div class="max-w-6xl mx-auto px-6 py-6 space-y-5">
-    <!-- 说明 -->
-    <div class="rounded-2xl bg-indigo-50 border border-indigo-100 px-5 py-4 text-[11.5px] text-indigo-700 leading-relaxed">
-        <div class="font-bold mb-1"><i class="fa fa-info-circle mr-1"></i>谁在读这些字段？</div>
-        <b>diagnosis-rules.html</b>（测评规则配置页）里 6 种规则模板的「字段下拉菜单」全部来自这里。保存后模板引擎的下拉 <b>实时刷新</b>，运营创建/编辑硬性指标和评分项时能立即看到新字段。
-        <div class="mt-2 grid grid-cols-4 gap-2 text-[11px]">
-            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">number / array</div><div class="text-indigo-600 mt-0.5">占比达标、数量达标、得分映射</div></div>
-            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">bool</div><div class="text-indigo-600 mt-0.5">条件选择、多条件组合</div></div>
-            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">enum / string</div><div class="text-indigo-600 mt-0.5">条件选择（有预设值）</div></div>
-            <div class="bg-white/70 rounded-lg px-3 py-2 border border-indigo-100"><div class="font-bold text-indigo-800">date</div><div class="text-indigo-600 mt-0.5">数量达标（自动算年限）</div></div>
-        </div>
-    </div>
-
     <!-- 统计 + 搜索 -->
     <div class="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex items-center justify-between">
         <div class="text-xs font-bold text-slate-700"><i class="fa fa-list-ul text-indigo-500 mr-1.5"></i>共 <span id="countBadge" class="text-indigo-600"></span> 个字段 · <span id="sourceBadge" class="text-slate-500"></span></div>
         <div class="flex items-center space-x-2">
-            <input id="searchInput" oninput="renderGroups()" placeholder="🔍 搜索 key 或名称..." class="w-64 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <input id="searchInput" oninput="renderGroups()" placeholder="🔍 搜索字段名称..." class="w-64 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
             <select id="filterSource" onchange="renderGroups()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="all">全部分组</option>
             </select>
@@ -221,17 +209,10 @@ function renderGroups() {
     var html = '';
     srcs.forEach(function(src){
         var items = groups[src];
-        var typeCount = {};
-        items.forEach(function(f){ typeCount[f.type] = (typeCount[f.type]||0) + 1; });
-        var typeBadges = Object.keys(typeCount).map(function(t){
-            return '<span class="type-badge type-' + t + '">' + t + ' ×' + typeCount[t] + '</span>';
-        }).join(' ');
         html += '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-4">';
         html += '<div class="px-5 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">';
         html += '<div class="flex items-center gap-2"><i class="fa fa-folder text-indigo-400"></i><span class="text-xs font-black text-slate-700">' + src + '</span><span class="text-[10px] text-slate-400">· ' + items.length + ' 个</span></div>';
-        html += '<div class="flex items-center gap-1">' + typeBadges + '</div>';
         html += '</div><table class="w-full text-sm"><thead><tr class="bg-white text-slate-400 text-[11px]">';
-        html += '<th class="px-4 py-2 text-left font-bold w-52">字段 key</th>';
         html += '<th class="px-4 py-2 text-left font-bold">显示名称</th>';
         html += '<th class="px-4 py-2 text-center font-bold w-24">类型</th>';
         html += '<th class="px-4 py-2 text-left font-bold">适用规则（模板下拉）</th>';
@@ -240,7 +221,6 @@ function renderGroups() {
         items.forEach(function(f){
             var applied = f.applicableTemplates || [];
             html += '<tr class="hover:bg-indigo-50/30">';
-            html += '<td class="px-4 py-2.5 font-mono text-[11px] text-indigo-600">' + f.key + '</td>';
             html += '<td class="px-4 py-2.5 text-slate-700">' + (f.label || '') + '</td>';
             html += '<td class="px-4 py-2.5 text-center"><span class="type-badge type-' + f.type + '">' + f.type + '</span></td>';
             html += '<td class="px-4 py-2.5"><div class="flex flex-wrap gap-1">' + TEMPLATE_LIST.map(function(t){
