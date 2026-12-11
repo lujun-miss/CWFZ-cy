@@ -117,7 +117,7 @@
 
                 <!-- 模板选择 -->
                 <div class="mb-4">
-                    <label class="text-xs font-black text-slate-700 block mb-2"><i class="fa fa-list text-indigo-500 mr-1"></i>规则类型（选一种适用的模板）</label>
+                    <label class="text-xs font-black text-slate-700 block mb-2"><i class="fa fa-list text-indigo-500 mr-1"></i>规则类型（选一种适用的模板）<i class="fa fa-question-circle text-indigo-400 ml-1 cursor-pointer hover:text-indigo-600" onclick="showTplHelp()"></i></label>
                     <div id="templateList" class="grid grid-cols-2 gap-3"></div>
                 </div>
 
@@ -335,12 +335,10 @@
             desc: '根据指标值分段给分（如研发人员0-10得0分、10-15得15分等）',
             hardOnly: false,
             fields: [
-                { id: 'max', label: '满分', type: 'number', help: '最高可得多少分' },
                 { id: 'field', label: '参考字段', type: 'field', filter: 'number' },
                 { id: 'rows', label: '得分区间', type: 'scoreRows' }
             ],
             toDSL: function(cfg) {
-                // 生成分段计算表达式
                 var rows = cfg.rows || [];
                 rows.sort(function(a, b) { return parseFloat(a.min) - parseFloat(b.min); });
                 var expr = rows.reduce(function(prev, r) {
@@ -358,7 +356,7 @@
                     var upper = r.max ? ' < ' + r.max : ' 及以上';
                     return '<code>' + r.min + upper + '</code> → <b>' + r.score + ' 分</b>';
                 }).join('；');
-                return '参考 <b>' + fieldLabel(cfg.field) + '</b>，按区间给分（满分 ' + cfg.max + '）：' + lines;
+                return '参考 <b>' + fieldLabel(cfg.field) + '</b>，按区间给分：' + lines + '（总分见上方"满分"）';
             }
         },
         // 模板 6：线性计算 —— 简单公式，运营选"系数"和"奖励分"
@@ -368,7 +366,6 @@
             desc: '基础分 + 达标奖励，如"每1项知识产权×5分，达标额外加20分"',
             hardOnly: false,
             fields: [
-                { id: 'max', label: '满分', type: 'number' },
                 { id: 'parts', label: '计分组成', type: 'linearParts' }
             ],
             toDSL: function(cfg) {
@@ -393,6 +390,52 @@
             }
         }
     };
+
+    // ============ 模板帮助弹层 ============
+    function showTplHelp() {
+        var help = document.getElementById('tplHelpPop');
+        if (help) { help.remove(); return; }
+        var pop = document.createElement('div');
+        pop.id = 'tplHelpPop';
+        pop.style.cssText = 'position:fixed;z-index:9999;top:50%;left:50%;transform:translate(-50%,-50%);' +
+            'background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.2);' +
+            'padding:24px 28px;width:480px;max-height:80vh;overflow:auto;font-size:13px;color:#333;';
+        pop.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+            '<b style="font-size:15px;color:#1e293b;">📖 模板选择指南</b>' +
+            '<span onclick="document.getElementById(\'tplHelpPop\').remove()" style="cursor:pointer;color:#94a3b8;font-size:18px;">✕</span></div>' +
+            '<div style="margin-bottom:16px;">' +
+                '<div style="font-weight:700;color:#4f46e5;margin-bottom:6px;">✅ 硬性指标（4种，判定达标/不达标）</div>' +
+                '<div style="padding-left:12px;line-height:1.8;">' +
+                    '<div>• <b>占比达标</b> — A/B ≥ 阈值（如 研发费用/营收 ≥ 5%）</div>' +
+                    '<div>• <b>数量达标</b> — 数量 ≥ 阈值（如 专利总数 ≥ 5）</div>' +
+                    '<div>• <b>条件选择</b> — 单一条件（如 市场地位 == "全国前列"）</div>' +
+                    '<div>• <b>多条件组合</b> — 所有条件同时满足（如 六基 + 产学研 + 市场地位）</div>' +
+                '</div>' +
+            '</div>' +
+            '<div>' +
+                '<div style="font-weight:700;color:#059669;margin-bottom:6px;">⭐ 评分项（2种，给分计入总分）</div>' +
+                '<div style="padding-left:12px;line-height:1.8;">' +
+                    '<div>• <b>得分映射表</b> — 分段给分（适合百分比/金额/连续值）</div>' +
+                    '<div style="padding-left:20px;color:#64748b;font-size:12px;">例：研发费用 0-500万得0分、500-1000万得15分、≥1000万得30分</div>' +
+                    '<div>• <b>线性计算</b> — 公式叠加（适合整数类字段）</div>' +
+                    '<div style="padding-left:20px;color:#64748b;font-size:12px;">例：专利数 × 5分 + 研发人员数 × 2分（每多1个就多N分）</div>' +
+                '</div>' +
+            '</div>' +
+            '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;color:#94a3b8;">点击外部或按 Esc 关闭</div>';
+        document.body.appendChild(pop);
+        setTimeout(function() {
+            document.addEventListener('click', closeTplHelp, { once: true });
+            document.addEventListener('keydown', function escClose(e) {
+                if (e.key === 'Escape') { pop.remove(); document.removeEventListener('keydown', escClose); }
+            }, { once: true });
+        }, 10);
+    }
+    function closeTplHelp(e) {
+        var pop = document.getElementById('tplHelpPop');
+        if (!pop) return;
+        if (!pop.contains(e.target)) pop.remove();
+        else document.addEventListener('click', closeTplHelp, { once: true });
+    }
 
     // ============ 工具函数 ============
     function fieldToExpr(key, useSum) {
@@ -951,14 +994,23 @@
                 (f.help ? '<p class="text-[10px] text-slate-400 mt-0.5">' + f.help + '</p>' : '') + '</div>';
         }
         if (f.type === 'valueSelect') {
-            // 动态：根据 field 选择展示对应的可选值
+            // 动态：根据 field 类型决定是下拉（bool/enum）还是自由输入（string/number）
             var curField = editingForm.field;
-            var vals = getValueOptions(curField);
-            return '<div class="mb-3"><label class="text-xs text-slate-500 font-bold">' + f.label + '</label>' +
-                '<select data-field="' + f.id + '" data-type="text" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">' +
-                '<option value="">请选择...</option>' + vals.map(function(v) {
-                    return '<option value="' + v + '" ' + (cur === v ? 'selected' : '') + '>' + v + '</option>';
-                }).join('') + '</select></div>';
+            var hintText = valueHint(curField);
+            var hintHtml = hintText ? '<p class="text-[10px] text-slate-400 mt-1 leading-relaxed">' + hintText + '</p>' : '';
+            if (fieldHasFixedOptions(curField)) {
+                var vals = getValueOptions(curField);
+                return '<div class="mb-3"><label class="text-xs text-slate-500 font-bold">' + f.label + '</label>' +
+                    '<select data-field="' + f.id + '" data-type="text" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">' +
+                    '<option value="">请选择...</option>' + vals.map(function(v) {
+                        return '<option value="' + v + '" ' + (cur === v ? 'selected' : '') + '>' + v + '</option>';
+                    }).join('') + '</select>' + hintHtml + '</div>';
+            } else {
+                // string / number 等 → 自由输入
+                return '<div class="mb-3"><label class="text-xs text-slate-500 font-bold">' + f.label + '</label>' +
+                    '<input data-field="' + f.id + '" data-type="text" value="' + cur + '" placeholder="请输入期望值" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">' +
+                    hintHtml + '</div>';
+            }
         }
         if (f.type === 'multiCond') {
             return renderMultiCond(cur);
@@ -974,10 +1026,37 @@
 
     function getValueOptions(fieldKey) {
         var f = FIELD_MAP.find(function(x){ return x.key === fieldKey; });
-        if (!f) return ['是', '否', '全国前列', '区域前列', '省内前列'];
-        if (f.type === 'bool') return ['是', '否'];
+        if (!f) return ['是', '否'];
+        if (f.type === 'bool')   return ['是', '否'];
         if (f.type === 'enum' && f.options) return f.options;
-        return ['是', '否', '全国前列', '区域前列', '省内前列'];
+        return ['是', '否'];
+    }
+    // 判断字段是否有固定可选值（决定期望值用下拉还是自由输入）
+    function fieldHasFixedOptions(fieldKey) {
+        var f = FIELD_MAP.find(function(x){ return x.key === fieldKey; });
+        if (!f) return false;
+        if (f.type === 'bool') return true;
+        if (f.type === 'enum' && f.options && f.options.length > 0) return true;
+        return false; // string / number / date / array / count → 没有固定枚举
+    }
+    // 生成期望值 label 下方的说明文字（固定，不是动态小括号）
+    function valueHint(fieldKey) {
+        return '字段为 bool → 下拉选"是/否"；enum → 下拉（字段字典配的选项，如"全国前列/区域前列/省内前列"）；string → 自主输入框';
+    }
+
+    // multiCond 每行的 value 渲染（根据 field type 决定下拉或输入）
+    function renderMultiValue(fieldKey, curVal, rowIdx) {
+        if (fieldKey && fieldHasFixedOptions(fieldKey)) {
+            // bool / enum → select
+            var opts = getValueOptions(fieldKey);
+            return '<select data-row="' + rowIdx + '" data-sub="value" data-container="multiCond" class="multi-value w-28 px-3 py-2 border border-slate-200 rounded-lg text-sm">' +
+                opts.map(function(v) {
+                    return '<option value="' + v + '" ' + (curVal === v ? 'selected' : '') + '>' + v + '</option>';
+                }).join('') + '</select>';
+        } else {
+            // string / 未选 → 自由输入
+            return '<input data-row="' + rowIdx + '" data-sub="value" data-container="multiCond" class="multi-value flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm" placeholder="请输入期望值" value="' + (curVal || '') + '">';
+        }
     }
 
     function renderMultiCond(initial) {
@@ -989,10 +1068,7 @@
                 '<option value="">选字段</option>' + fieldOptions('bool|enum|string').map(function(o) {
                     return '<option value="' + o.value + '" ' + (r.field === o.value ? 'selected' : '') + '>' + o.label + '</option>';
                 }).join('') + '</select>' +
-                '<select data-row="' + i + '" data-sub="value" data-container="multiCond" class="multi-value w-28 px-3 py-2 border border-slate-200 rounded-lg text-sm">' +
-                getValueOptions(r.field).map(function(v) {
-                    return '<option value="' + v + '" ' + (r.value === v ? 'selected' : '') + '>' + v + '</option>';
-                }).join('') + '</select>' +
+                renderMultiValue(r.field, r.value, i) +
                 '<button type="button" onclick="removeMultiRow(this)" class="text-red-400 hover:text-red-600 px-2"><i class="fa fa-trash"></i></button></div>';
         });
         html += '</div><button type="button" onclick="addMultiRow()" class="mt-2 text-xs text-indigo-600 font-bold hover:text-indigo-800"><i class="fa fa-plus mr-1"></i>添加条件</button></div>';
@@ -1105,6 +1181,33 @@
     }
     function removeScoreRow(btn) { btn.parentElement.remove(); updateNLPreview(); }
 
+    // 条件选择模板：field 下拉 change 时，重渲染"期望值"为 select 或 input
+    function renderFieldSelectValue() {
+        var container = document.getElementById('templateConfig');
+        if (!container) return;
+        var old = container.querySelector('[data-field="value"]');
+        if (!old) return;
+        var curField = editingForm.field;
+        var curVal = old.value || editingForm.value || '';
+        var hintText = valueHint(curField);
+        var hintHtml = hintText ? '<p class="text-[10px] text-slate-400 mt-1 leading-relaxed">' + hintText + '</p>' : '';
+        var newHtml;
+        if (fieldHasFixedOptions(curField)) {
+            var vals = getValueOptions(curField);
+            newHtml = '<div class="mb-3"><label class="text-xs text-slate-500 font-bold">期望值</label>' +
+                '<select data-field="value" data-type="text" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">' +
+                '<option value="">请选择...</option>' + vals.map(function(v) {
+                    return '<option value="' + v + '" ' + (curVal === v ? 'selected' : '') + '>' + v + '</option>';
+                }).join('') + '</select>' + hintHtml + '</div>';
+        } else {
+            newHtml = '<div class="mb-3"><label class="text-xs text-slate-500 font-bold">期望值</label>' +
+                '<input data-field="value" data-type="text" value="' + curVal + '" placeholder="请输入期望值" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">' +
+                hintHtml + '</div>';
+        }
+        old.parentElement.outerHTML = newHtml;
+        bindFieldChange();
+    }
+
     function bindFieldChange() {
         // 通用：data-field 属性
         document.querySelectorAll('[data-field]').forEach(function(el) {
@@ -1112,6 +1215,10 @@
                 var key = el.getAttribute('data-field');
                 var type = el.getAttribute('data-type');
                 editingForm[key] = type === 'number' ? parseFloat(el.value) || 0 : el.value;
+                // 如果是主 field 下拉（condition 模板的判断字段），重渲染 valueSelect 的期望值
+                if (key === 'field' && editingTemplate === 'condition') {
+                    renderFieldSelectValue();
+                }
                 updateNLPreview();
             };
         });
@@ -1120,11 +1227,24 @@
             var containerType = el.getAttribute('data-container');
             if (containerType !== 'multiCond') return;
             el.onchange = el.oninput = function() {
+                // 如果是 field 下拉切换 → 重建 value 元素（可能 select↔input）
+                if (el.classList.contains('multi-field')) {
+                    var rowEl = el.parentElement;
+                    var rowIdx = parseInt(el.getAttribute('data-row'));
+                    var curField = el.value;
+                    var curVal = ''; // 切换字段时重置 value
+                    var oldValueEl = rowEl.querySelector('.multi-value');
+                    if (oldValueEl) oldValueEl.remove();
+                    // 找到 field select 后面（按钮前面）的位置插入新 value 元素
+                    var btn = rowEl.querySelector('.fa-trash').parentElement;
+                    btn.insertAdjacentHTML('beforebegin', renderMultiValue(curField, curVal, rowIdx));
+                    bindFieldChange(); // 绑定新元素事件
+                }
                 var rows = [];
                 document.querySelectorAll('#multiCondContainer > div').forEach(function(rowEl) {
                     var fieldSel = rowEl.querySelector('.multi-field');
-                    var valueSel = rowEl.querySelector('.multi-value');
-                    if (fieldSel && fieldSel.value) rows.push({ field: fieldSel.value, value: valueSel.value });
+                    var valueEl = rowEl.querySelector('.multi-value');
+                    if (fieldSel && fieldSel.value && valueEl) rows.push({ field: fieldSel.value, value: valueEl.value });
                 });
                 editingForm.conditions = rows;
                 updateNLPreview();
