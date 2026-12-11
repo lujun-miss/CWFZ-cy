@@ -111,8 +111,10 @@
                 <div class="grid grid-cols-2 gap-3 mb-4">
                     <div><label class="text-xs text-slate-500 font-bold">规则名称</label>
                         <input id="fName" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></div>
-                    <div><label id="fMaxLabel" class="text-xs text-slate-500 font-bold">满分（评分项才填）</label>
-                        <input id="fMax" type="number" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></div>
+                    <div><label id="fMaxLabel" class="text-xs text-slate-500 font-bold">满分</label>
+                        <input id="fMax" type="number" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <p id="fMaxHint" class="text-[10px] text-slate-400 mt-1 leading-relaxed">当前评分规则的最高得分上限，计算结果不会超过此值</p>
+                    </div>
                 </div>
 
                 <!-- 模板选择 -->
@@ -830,6 +832,7 @@
         document.getElementById('modalTitle').innerHTML = '<i class="fa fa-' + (kind === 'hard' ? 'shield-alt' : 'calculator') + ' text-' + (kind === 'hard' ? 'emerald' : 'indigo') + '-600 mr-2"></i>' + title;
         document.getElementById('fMaxLabel').style.display = kind === 'score' ? '' : 'none';
         document.getElementById('fMax').style.display = kind === 'score' ? '' : 'none';
+        document.getElementById('fMaxHint').style.display = kind === 'score' ? '' : 'none';
 
         // 初始化表单值
         document.getElementById('fName').value = (d && d.name) ? d.name : '';
