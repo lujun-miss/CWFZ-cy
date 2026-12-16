@@ -266,7 +266,7 @@
         </div>
     </div>
 
-    <script src="data-bridge.js?v=20250929p"></script>
+    <script src="data-bridge.js?v=20261216a"></script>
     <script>
         function goPage(url) {
             try { if (parent && parent.window && parent.window.switchPage) { parent.window.switchPage(url, null); return; } } catch (e) {}
@@ -304,8 +304,8 @@
         function uiLevelToData(lv) { return lv === '区级' ? '区县级' : lv; }
         // 行业（参考图二字段值，GB/T 4754 门类）
         var ALL_INDUSTRIES = ['采矿业','电力、热力、燃气及水生产和供应业','房地产业','公共管理、社会保障和社会组织','国际组织','建筑业','交通运输、仓储和邮政业','金融业','居民服务、修理和其他服务业','教育','科学研究和技术服务业','农、林、牧、渔业','批发和零售业','水利、环境和公共设施管理业','文化、体育和娱乐业','卫生和社会工作','信息传输、软件和信息技术服务业','制造业','住宿和餐饮业','租赁和商务服务业'];
-        // 政策发文机构（参考图二字段值）
-        var ALL_DEPTS = ['科技创新部','工业经济和信息化部','发展与改革部','市场监督部','人力资源部','住房与城乡建设部','农业农村部','财政部门','自然资源部','税务部门','生态环境部','商务部','人民政府','文化和旅游部','社保部门','人民政府办公室','广电与新闻部','体育部门','乡村振兴部门','金融部门','投资推广与促进部门','经济发展部门','管委会','经开区管委会','高新区管委会','认证认可部门','海事与海洋部门','外交外事部门','招商引资部门','环境保护部门','就业服务部门','行业协会组织'];
+        // 政策发文机构（可在"发文机构配置"页维护，停用的不出现）
+        var ALL_DEPTS = DataBridge.loadPolicyDepts().filter(function(d){ return d.enabled !== false; }).map(function(d){ return d.name; });
         var DEPT_PAGE_SIZE = 12;
 
         // 计算政策的申报状态（综合所有批次）

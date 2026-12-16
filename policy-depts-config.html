@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>发文机构配置</title>
+<script src="data-bridge.js?v=20261216a"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background:#f8fafc; }
+  .row-hover:hover { background:#f1f5f9; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-5xl mx-auto px-6 py-6">
+  <div class="flex items-center justify-between mb-5">
+    <div>
+      <h1 class="text-xl font-black text-slate-800 flex items-center gap-2">
+        <i class="fa fa-building text-indigo-500"></i>政策发文机构配置
+      </h1>
+      <p class="text-[12px] text-slate-400 mt-1">配置后政策中心筛选维度、政策发文标记都会实时读取，停用的机构不会在筛选下拉中出现</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="resetAll()" class="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50">
+        <i class="fa fa-undo mr-1"></i>恢复默认
+      </button>
+      <button onclick="openAdd()" class="px-4 py-1.5 text-xs font-bold text-white bg-indigo-500 hover:bg-indigo-600 rounded-lg shadow-sm">
+        <i class="fa fa-plus mr-1"></i>新增发文机构
+      </button>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+      <div class="relative flex-1 max-w-xs">
+        <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
+        <input id="searchBox" placeholder="搜索发文机构名称..." class="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+      </div>
+      <span class="text-[11px] text-slate-400">共 <b id="totalCount" class="text-slate-700">0</b> 项 · 启用 <b id="enabledCount" class="text-emerald-600">0</b> 项</span>
+    </div>
+    <div class="px-4 py-2 bg-slate-50/70 border-b border-slate-100 text-[10.5px] text-slate-400 flex items-center gap-4">
+      <span class="flex items-center gap-1"><i class="fa fa-info-circle"></i>按住左侧 <b class="text-slate-500">⋮⋮</b> 手柄可拖拽调整顺序，排序即政策中心筛选的展示顺序</span>
+      <span class="flex items-center gap-1"><i class="fa fa-check-circle text-emerald-400"></i>启用后出现在政策中心筛选下拉</span>
+      <span class="flex items-center gap-1"><i class="fa fa-ban text-red-300"></i>停用则不展示在政策中心筛选区块</span>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-[11px] text-slate-500">
+        <tr>
+          <th class="w-8"></th>
+          <th class="text-left pl-4 py-2.5 font-bold w-12">#</th>
+          <th class="text-left py-2.5 font-bold">发文机构名称</th>
+          <th class="text-left py-2.5 font-bold w-32">状态</th>
+          <th class="text-right pr-4 py-2.5 font-bold w-32">操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="emptyState" class="hidden text-center py-16 text-slate-300">
+      <i class="fa fa-inbox text-3xl mb-2"></i>
+      <p class="text-xs">没有匹配的发文机构</p>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div id="editModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center">
+  <div class="bg-white rounded-2xl shadow-2xl w-[420px] overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+      <h3 id="modalTitle" class="font-bold text-slate-800">新增发文机构</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="p-5">
+      <div>
+        <label class="text-xs text-slate-500 font-bold">机构名称</label>
+        <input id="mName" class="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="如：科技创新部">
+      </div>
+      <label class="flex items-center gap-2 mt-4 text-xs text-slate-600 cursor-pointer">
+        <input id="mEnabled" type="checkbox" checked class="rounded border-slate-300 text-indigo-500 focus:ring-indigo-500">
+        启用后出现在政策中心筛选下拉
+      </label>
+    </div>
+    <div class="px-5 py-3 bg-slate-50 flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+      <button onclick="saveItem()" class="px-4 py-1.5 text-xs font-bold text-white bg-indigo-500 hover:bg-indigo-600 rounded-lg">确认保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var LIST = [];
+var EDIT_IDX = -1;
+
+function load() {
+  LIST = DataBridge.loadPolicyDepts();
+  render();
+}
+function render() {
+  var q = (document.getElementById('searchBox').value || '').trim();
+  var rows = LIST.map(function(it, i){ return { it: it, idx: i }; });
+  if (q) rows = rows.filter(function(r){ return r.it.name.indexOf(q) >= 0; });
+  var tbody = document.getElementById('tbody');
+  var empty = document.getElementById('emptyState');
+  document.getElementById('totalCount').textContent = LIST.length;
+  document.getElementById('enabledCount').textContent = LIST.filter(function(x){ return x.enabled !== false; }).length;
+  if (!rows.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  tbody.innerHTML = rows.map(function(r){
+    return '<tr draggable="true" data-idx="' + r.idx + '" class="border-b border-slate-50 row-hover drag-row">' +
+      '<td class="py-2.5 text-slate-300 pl-3 cursor-move drag-handle"><i class="fa fa-grip-vertical"></i></td>' +
+      '<td class="pl-2 py-2.5 text-xs text-slate-300">' + (r.idx + 1) + '</td>' +
+      '<td class="py-2.5 text-slate-700">' + r.it.name + '</td>' +
+      '<td class="py-2.5">' +
+        '<button onclick="toggleEnabled(' + r.idx + ')" class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ' +
+          (r.it.enabled !== false ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400') + '">' +
+          '<i class="fa ' + (r.it.enabled !== false ? 'fa-check' : 'fa-times') + '"></i>' + (r.it.enabled !== false ? '启用' : '停用') +
+        '</button>' +
+      '</td>' +
+      '<td class="pr-4 py-2.5 text-right">' +
+        '<button onclick="openEdit(' + r.idx + ')" class="text-xs text-indigo-500 hover:text-indigo-700 mr-3">编辑</button>' +
+        '<button onclick="deleteItem(' + r.idx + ')" class="text-xs text-red-400 hover:text-red-600">删除</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+  bindDrag();
+}
+var dragSrc = null;
+function bindDrag() {
+  var trs = document.querySelectorAll('.drag-row');
+  trs.forEach(function(tr){
+    tr.addEventListener('dragstart', function(e){
+      dragSrc = parseInt(tr.dataset.idx);
+      tr.classList.add('opacity-40');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    tr.addEventListener('dragend', function(){ tr.classList.remove('opacity-40'); });
+    tr.addEventListener('dragover', function(e){ e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+    tr.addEventListener('drop', function(e){
+      e.preventDefault();
+      var tgt = parseInt(tr.dataset.idx);
+      if (dragSrc === null || isNaN(tgt) || dragSrc === tgt) return;
+      // 在 LIST 里移动
+      var item = LIST.splice(dragSrc, 1)[0];
+      LIST.splice(tgt, 0, item);
+      dragSrc = null;
+      DataBridge.savePolicyDepts(LIST);
+      render();
+    });
+  });
+}
+function openAdd() {
+  EDIT_IDX = -1;
+  document.getElementById('modalTitle').textContent = '新增发文机构';
+  document.getElementById('mName').value = '';
+  document.getElementById('mEnabled').checked = true;
+  document.getElementById('editModal').classList.remove('hidden');
+  setTimeout(function(){ document.getElementById('mName').focus(); }, 50);
+}
+function openEdit(idx) {
+  EDIT_IDX = idx;
+  document.getElementById('modalTitle').textContent = '编辑发文机构';
+  document.getElementById('mName').value = LIST[idx].name;
+  document.getElementById('mEnabled').checked = LIST[idx].enabled !== false;
+  document.getElementById('editModal').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('editModal').classList.add('hidden');
+}
+function saveItem() {
+  var name = document.getElementById('mName').value.trim();
+  if (!name) { alert('请填写机构名称'); return; }
+  var enabled = document.getElementById('mEnabled').checked;
+  if (EDIT_IDX >= 0) {
+    LIST[EDIT_IDX] = { name: name, enabled: enabled };
+  } else {
+    LIST.push({ name: name, enabled: enabled });
+  }
+  DataBridge.savePolicyDepts(LIST);
+  closeModal();
+  render();
+}
+function toggleEnabled(idx) {
+  LIST[idx].enabled = LIST[idx].enabled === false;
+  DataBridge.savePolicyDepts(LIST);
+  render();
+}
+function deleteItem(idx) {
+  if (!confirm('确认删除「' + LIST[idx].name + '」？')) return;
+  LIST.splice(idx, 1);
+  DataBridge.savePolicyDepts(LIST);
+  render();
+}
+function resetAll() {
+  if (!confirm('恢复默认 32 条发文机构？当前自定义修改会被清空')) return;
+  localStorage.removeItem('ceyuan_policy_depts');
+  load();
+}
+document.getElementById('searchBox').addEventListener('input', render);
+document.getElementById('editModal').addEventListener('click', function(e){
+  if (e.target.id === 'editModal') closeModal();
+});
+load();
+</script>
+</body>
+</html>

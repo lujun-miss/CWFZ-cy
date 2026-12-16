@@ -39,7 +39,8 @@
         MEMBERS:        'ceyuan_members',                        // 演示会员库（注册用户登记：企业/个人、会员等级、注册时间，供驾驶舱统计）
         AI_GUARD:       'ceyuan_ai_guard_config',                // AI 问答规范（敏感词/意图关键词/话术，后台系统设置维护 → 前台问答实时读取）
         CONDITION_TYPES:'ceyuan_condition_types',                 // 政策适用条件类型字典（运营配置 → 政策库条件引擎读取）
-        POLICY_FAVORITES: 'ceyuan_policy_favorites'              // 用户收藏的政策（policyId + 快照 + 收藏时间）
+        POLICY_FAVORITES: 'ceyuan_policy_favorites',              // 用户收藏的政策（policyId + 快照 + 收藏时间）
+        POLICY_DEPTS:    'ceyuan_policy_depts'                   // 政策发文机构字典（运营配置 → 政策中心筛选维度读取）
     };
 
     // ========== 默认客服与咨询配置 ==========
@@ -4023,6 +4024,35 @@
         return loadDiagnosisFields();
     }
 
+    // ========== 政策发文机构 ==========
+    const DEFAULT_POLICY_DEPTS = [
+        // 核心高频（排最前）
+        '科技创新部','工业经济和信息化部','人力资源部','税务部门','财政部门','市场监督部','发展与改革部',
+        // 重要常用
+        '住房与城乡建设部','农业农村部','自然资源部','生态环境部','商务部','金融部门',
+        // 地方/园区
+        '人民政府','人民政府办公室','管委会','经开区管委会','高新区管委会','经济发展部门','投资推广与促进部门','招商引资部门',
+        // 专项/其他
+        '文化和旅游部','社保部门','广电与新闻部','体育部门','乡村振兴部门','认证认可部门','海事与海洋部门','外交外事部门','环境保护部门','就业服务部门','行业协会组织'
+    ];
+    /** 读取发文机构字典（未配置时返回默认种子） */
+    function loadPolicyDepts() {
+        var raw = _read(KEYS.POLICY_DEPTS, null);
+        if (Array.isArray(raw) && raw.length) return raw.slice();
+        var seed = DEFAULT_POLICY_DEPTS.map(function(n){ return { name: n, enabled: true }; });
+        _write(KEYS.POLICY_DEPTS, seed);
+        return seed.slice();
+    }
+    /** 保存发文机构字典（list 为 [{name, enabled}]） */
+    function savePolicyDepts(list) {
+        if (!Array.isArray(list)) return false;
+        var cleaned = list.map(function(it){
+            return { name: String(it.name || '').trim(), enabled: it.enabled !== false };
+        }).filter(function(it){ return it.name; });
+        _write(KEYS.POLICY_DEPTS, cleaned);
+        return cleaned;
+    }
+
     // ========== 政策收藏 ==========
     // 收藏种子（首次进入"我的收藏"时自动可见；本地已有则不覆盖，只补入）
     const DEFAULT_POLICY_FAVORITES = [
@@ -4147,6 +4177,8 @@
         updateDiagnosisField,
         deleteDiagnosisField,
         resetDiagnosisFields,
+        loadPolicyDepts,
+        savePolicyDepts,
         loadPolicyFavorites,
         isPolicyFavorited,
         togglePolicyFavorite,
