@@ -4026,19 +4026,59 @@
 
     // ========== 政策发文机构 ==========
     const DEFAULT_POLICY_DEPTS = [
-        // 核心高频（排最前）
-        '科技创新部','工业经济和信息化部','人力资源部','税务部门','财政部门','市场监督部','发展与改革部',
+        // 核心高频（排最前 —— 中央部委官方全称）
+        '工业和信息化部','国家发展和改革委员会','科学技术部','国家税务总局','国家市场监督管理总局',
         // 重要常用
-        '住房与城乡建设部','农业农村部','自然资源部','生态环境部','商务部','金融部门',
+        '财政部','人力资源和社会保障部','住房和城乡建设部','农业农村部','自然资源部','生态环境部','商务部','金融监管部门',
         // 地方/园区
         '人民政府','人民政府办公室','管委会','经开区管委会','高新区管委会','经济发展部门','投资推广与促进部门','招商引资部门',
         // 专项/其他
-        '文化和旅游部','社保部门','广电与新闻部','体育部门','乡村振兴部门','认证认可部门','海事与海洋部门','外交外事部门','环境保护部门','就业服务部门','行业协会组织'
+        '文化和旅游部','广电与新闻部门','体育部门','乡村振兴部门','认证认可部门','海事与海洋部门','外交外事部门','环境保护部门','就业服务部门','行业协会组织'
     ];
-    /** 读取发文机构字典（未配置时返回默认种子） */
+    /** 旧名 → 新官方全称映射（用于自动升级用户本地已有数据） */
+    const DEPT_NAME_UPGRADE = {
+        '科技创新部': '科学技术部',
+        '工业经济和信息化部': '工业和信息化部',
+        '发展与改革部': '国家发展和改革委员会',
+        '市场监督部': '国家市场监督管理总局',
+        '人力资源部': '人力资源和社会保障部',
+        '税务部门': '国家税务总局',
+        '财政部门': '财政部',
+        '金融部门': '金融监管部门'
+    };
+    /** 读取发文机构字典（未配置时返回默认种子；旧名自动升级为新官方全称） */
     function loadPolicyDepts() {
         var raw = _read(KEYS.POLICY_DEPTS, null);
-        if (Array.isArray(raw) && raw.length) return raw.slice();
+        var needsUpgrade = false;
+        if (Array.isArray(raw) && raw.length) {
+            // 检测是否包含旧名称，需要升级
+            raw.forEach(function(it){
+                var n = it.name || it;
+                if (DEPT_NAME_UPGRADE[n]) needsUpgrade = true;
+            });
+            if (needsUpgrade) {
+                raw = raw.map(function(it){
+                    var oldName = it.name || it;
+                    return { name: DEPT_NAME_UPGRADE[oldName] || oldName, enabled: it.enabled !== false };
+                });
+                _write(KEYS.POLICY_DEPTS, raw);
+            }
+            // 同时确保核心5个排最前（如果它们存在的话）
+            var exists = new Set(raw.map(function(r){ return r.name; }));
+            var core5 = ['工业和信息化部','国家发展和改革委员会','科学技术部','国家税务总局','国家市场监督管理总局'];
+            if (core5.every(function(c){ return exists.has(c); })) {
+                raw.sort(function(a, b){
+                    var ia = core5.indexOf(a.name);
+                    var ib = core5.indexOf(b.name);
+                    if (ia >= 0 && ib >= 0) return ia - ib;
+                    if (ia >= 0) return -1;
+                    if (ib >= 0) return 1;
+                    return 0;
+                });
+                _write(KEYS.POLICY_DEPTS, raw);
+            }
+            return raw.slice();
+        }
         var seed = DEFAULT_POLICY_DEPTS.map(function(n){ return { name: n, enabled: true }; });
         _write(KEYS.POLICY_DEPTS, seed);
         return seed.slice();
