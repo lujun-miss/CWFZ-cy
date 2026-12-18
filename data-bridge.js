@@ -738,31 +738,40 @@
         return found;
     }
 
-    /** 保存企业档案：优先按统一社会信用代码关联同一企业，无代码时回退按名称合并 */
+    /** 保存企业档案：唯一键优先级 —— ①信用代码 ②企业名称+注册地址 ③仅企业名称 */
     function saveEnterpriseProfile(payload) {
         if (!payload) return false;
         const list = _loadEnterpriseRecords();
         const name = String(payload.name || '').trim();
         const code = _extractEnterpriseCode(payload);
+        const regAddr = String(payload.regAddress || (payload.inputs && payload.inputs.formRegPlace) || '').trim();
         let rec = payload.id ? list.find(function(r) { return r.id === payload.id; }) : null;
+        // ① 优先：信用代码完全匹配
         if (!rec && code) rec = list.find(function(r) { return String(r.code || '').toUpperCase() === code.toUpperCase(); });
+        // ② 次选：名称 + 注册地址都相同（没有信用代码时最稳的唯一键）
+        if (!rec && name && regAddr) rec = list.find(function(r) {
+            return r.name === name && String(r.regAddress || '').trim() === regAddr && (!code || !r.code || String(r.code || '').toUpperCase() === code.toUpperCase());
+        });
+        // ③ 兜底：仅名称相同（兼容旧数据 & 无注册地址的场景）
         if (!rec && name) rec = list.find(function(r) {
-            return r.name === name && (!code || !r.code || String(r.code || '').toUpperCase() === code.toUpperCase());
+            return r.name === name && (!code || !r.code || String(r.code || '').toUpperCase() === code.toUpperCase())
+                && (!regAddr || !r.regAddress || String(r.regAddress || '').trim() === regAddr);
         });
         if (!rec && !name) return false; // 名称为空不建档
         const operator = String(payload.operator || '') || _currentOperator();
         if (!rec) {
-            rec = { id: 'ent_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, code: code, source: String(payload.source || ''), fields: [], inputs: {}, createdAt: new Date().toISOString(), updatedAt: '', createdBy: operator };
+            rec = { id: 'ent_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, code: code, regAddress: regAddr, source: String(payload.source || ''), fields: [], inputs: {}, createdAt: new Date().toISOString(), updatedAt: '', createdBy: operator };
             list.push(rec);
         }
         if (name) rec.name = name;
         if (code) rec.code = code;
+        if (regAddr) rec.regAddress = regAddr;
         if (payload.source) rec.source = String(payload.source);
         rec.fields = _mergeFields(rec.fields, payload.fields, operator);
         rec.inputs = _mergeInputs(rec.inputs, payload.inputs);
         rec.updatedAt = new Date().toISOString();
         const records = list.map(function(r) {
-            return { id: r.id, name: r.name, code: r.code || '', source: r.source || '', fields: r.fields, inputs: r.inputs, createdAt: r.createdAt, createdBy: r.createdBy || '', updatedAt: r.updatedAt };
+            return { id: r.id, name: r.name, code: r.code || '', regAddress: r.regAddress || '', source: r.source || '', fields: r.fields, inputs: r.inputs, createdAt: r.createdAt, createdBy: r.createdBy || '', updatedAt: r.updatedAt };
         });
         return _write(KEYS.ENTERPRISE_PROFILE, { records: records });
     }
