@@ -2316,6 +2316,199 @@
                     { id:'k3', name:'2025年度研发项目表', required:true, status:'todo', tip:'项目名称、起止时间、参与人员、投入经费。', sampleName:'研发项目表.xlsx', samplePreview:'项目编号 名称 起止 人员 经费(万) 技术领域...' }
                 ]}
             ]
+        },
+        {
+            id: 'gd_zjtx',
+            name: '广东省专精特新中小企业认定',
+            level: '省级', type: '税收减免', status: '申报中', statusColor: 'green',
+            icon: 'fa-rocket', iconColor: 'emerald',
+            dept: '广东省工业和信息化厅',
+            applyUrl: 'https://gdii.gd.gov.cn/',
+            region: { province: '广东省', city: '', district: '' },
+            deadline: '2027-01-15 (23天后)',
+            subsidy: '¥100万奖励 + 研发费用175%加计扣除',
+            progress: 45,
+            stages: [
+                { name:'材料准备', status:'doing', date:'12-20', desc:'专业化指标与财务数据归集中', rate:60 },
+                { name:'地市初审', status:'pending', date:'01-20', desc:'各地市工信局形式审查', rate:0 },
+                { name:'专家评审', status:'pending', date:'02-15', desc:'省厅组织专家量化评分', rate:0 },
+                { name:'公示发布', status:'pending', date:'03-10', desc:'拟认定名单公示10个工作日', rate:0 }
+            ],
+            reminders: [
+                { lv:'warn', title:'审计报告待上传', time:'5天后', desc:'近两年审计报告扫描件需盖章' },
+                { lv:'info', title:'研发费用辅助账归集', time:'建议准备', desc:'2024-2025年度研发费用按项目归集' },
+                { lv:'done', title:'专精特新自评表', time:'已完成', desc:'专业化/精细化/特色化/新颖化四维自评' }
+            ],
+            groups: [
+                { title:'主体资格材料', icon:'fa-id-card', color:'blue', items:[
+                    { id:'gd1', name:'专精特新中小企业申请表', required:true, status:'done', tip:'省级系统在线填报导出，需法人签字盖章。', sampleName:'专精特新申请表样例.pdf', samplePreview:'一、企业基本情况 二、专业化指标...' },
+                    { id:'gd2', name:'营业执照与章程', required:true, status:'done', tip:'三证合一扫描件；章程需含股东签章页。', sampleName:'营业执照样例.jpg', samplePreview:'统一社会信用代码：9144XXXXXXXXXXXXXX...' }
+                ]},
+                { title:'专业化与创新能力', icon:'fa-bullseye', color:'indigo', items:[
+                    { id:'gd3', name:'近两年财务审计报告', required:true, status:'todo', tip:'营业收入增长率、利润率需达加分档。', sampleName:'审计报告样例.pdf', samplePreview:'审计报告 我们审计了后附的财务报表...' },
+                    { id:'gd4', name:'知识产权与研发项目清单', required:true, status:'warn', tip:'有效知识产权≥5项，近两年研发投入占比≥3%。', sampleName:'IP清单.xlsx', samplePreview:'序号 类型 名称 专利号 状态...' }
+                ]}
+            ]
+        },
+        {
+            id: 'js_gqrd',
+            name: '江苏省高新技术企业培育入库',
+            level: '省级', type: '资质入库', status: '申报中', statusColor: 'green',
+            icon: 'fa-database', iconColor: 'blue',
+            dept: '江苏省科学技术厅',
+            applyUrl: 'https://kxjst.jiangsu.gov.cn/',
+            region: { province: '江苏省', city: '', district: '' },
+            deadline: '2027-02-28 (67天后)',
+            subsidy: '入库奖励¥10万 + 高企认定优先支持',
+            progress: 30,
+            stages: [
+                { name:'自评与入库申请', status:'doing', date:'12-22', desc:'对照培育条件完成自评', rate:40 },
+                { name:'设区市推荐', status:'pending', date:'02-10', desc:'各设区市科技局审核推荐', rate:0 },
+                { name:'省厅审核', status:'pending', date:'03-05', desc:'省科技厅集中审核入库', rate:0 },
+                { name:'入库公示', status:'pending', date:'03-25', desc:'培育库入库名单公示', rate:0 }
+            ],
+            reminders: [
+                { lv:'info', title:'研发费用归集口径确认', time:'建议准备', desc:'按高企口径归集近三年研发费用' },
+                { lv:'warn', title:'科技人员名单待补充', time:'7天后', desc:'需提供社保或个税佐证' }
+            ],
+            groups: [
+                { title:'入库基础材料', icon:'fa-file-text-o', color:'blue', items:[
+                    { id:'js1', name:'高新技术企业培育入库申请表', required:true, status:'todo', tip:'省科技厅系统在线填报，自评得分需≥50分。', sampleName:'培育入库申请表样例.pdf', samplePreview:'一、企业基本信息 二、创新能力自评...' },
+                    { id:'js2', name:'企业营业执照副本', required:true, status:'done', tip:'注册满一年以上的有效营业执照。', sampleName:'营业执照样例.jpg', samplePreview:'名称：江苏XX智能科技有限公司...' }
+                ]},
+                { title:'创新与财务证明', icon:'fa-line-chart', color:'green', items:[
+                    { id:'js3', name:'近三年研发费用归集表', required:true, status:'todo', tip:'研发费用占销售收入比例需达标。', sampleName:'研发费用归集表.xlsx', samplePreview:'年度 研发费用 销售收入 占比...' },
+                    { id:'js4', name:'知识产权证明材料', required:true, status:'warn', tip:'Ⅰ类知识产权优先，Ⅱ类需≥5项。', sampleName:'专利证书样例.png', samplePreview:'发明专利证书 证书号第XXXXXX号...' }
+                ]}
+            ]
+        },
+        {
+            id: 'bj_znzz',
+            name: '北京市智能制造标杆企业',
+            level: '市级', type: '资质认定', status: '申报中', statusColor: 'green',
+            icon: 'fa-industry', iconColor: 'orange',
+            dept: '北京市经济和信息化局',
+            applyUrl: 'https://jxj.beijing.gov.cn/',
+            region: { province: '北京市', city: '北京市', district: '' },
+            deadline: '2027-01-31 (39天后)',
+            subsidy: '¥50万奖励 + 智能工厂改造优先支持',
+            progress: 55,
+            stages: [
+                { name:'材料准备', status:'done', date:'12-10', desc:'智能制造能力成熟度自评完成', rate:100 },
+                { name:'线上申报', status:'doing', date:'12-25', desc:'市经信局系统填报中', rate:50 },
+                { name:'专家评审', status:'pending', date:'02-10', desc:'现场核查+答辩评审', rate:0 },
+                { name:'名单发布', status:'pending', date:'03-15', desc:'标杆企业名单公示授牌', rate:0 }
+            ],
+            reminders: [
+                { lv:'urgent', title:'智能制造成熟度评估报告缺失', time:'3天后', desc:'需第三方机构出具的成熟度等级证书' },
+                { lv:'info', title:'现场核查预约', time:'预计下周', desc:'专家组将实地核查智能产线' }
+            ],
+            groups: [
+                { title:'申报基础材料', icon:'fa-building', color:'blue', items:[
+                    { id:'bj1', name:'智能制造标杆企业申报书', required:true, status:'done', tip:'围绕数字化设计、智能生产、协同制造等维度撰写。', sampleName:'标杆企业申报书样例.pdf', samplePreview:'一、企业概况 二、智能制造建设情况...' },
+                    { id:'bj2', name:'营业执照与生产资质', required:true, status:'done', tip:'经营范围含制造业务；环评、安评齐全。', sampleName:'生产许可证样例.jpg', samplePreview:'全国工业产品生产许可证...' }
+                ]},
+                { title:'智能化建设证明', icon:'fa-cogs', color:'cyan', items:[
+                    { id:'bj3', name:'智能制造成熟度评估证书', required:true, status:'todo', tip:'需达到二级及以上成熟度等级。', sampleName:'成熟度证书样例.pdf', samplePreview:'智能制造能力成熟度等级证书 二级...' },
+                    { id:'bj4', name:'关键工序数控化率证明', required:true, status:'warn', tip:'关键工序数控化率≥70%。', sampleName:'设备清单.xlsx', samplePreview:'工序 设备数 数控设备数 数控化率...' }
+                ]}
+            ]
+        },
+        {
+            id: 'sc_cxqy',
+            name: '四川省创新型中小企业评价',
+            level: '省级', type: '资质入库', status: '待申报', statusColor: 'blue',
+            icon: 'fa-lightbulb-o', iconColor: 'purple',
+            dept: '四川省经济和信息化厅',
+            applyUrl: 'https://jxt.sc.gov.cn/',
+            region: { province: '四川省', city: '', district: '' },
+            deadline: '2027-03-20 (87天后)',
+            subsidy: '入库培育 + 专精特新申报优先通道',
+            progress: 15,
+            stages: [
+                { name:'自评打分', status:'doing', date:'12-23', desc:'按创新能力/成长性/专业化三维自评', rate:20 },
+                { name:'在线填报', status:'pending', date:'02-20', desc:'省经信厅评价系统填报', rate:0 },
+                { name:'市级审核', status:'pending', date:'03-10', desc:'市经信局核查推荐', rate:0 },
+                { name:'省级公示', status:'pending', date:'04-01', desc:'创新型中小企业名单公示', rate:0 }
+            ],
+            reminders: [
+                { lv:'info', title:'评价指标口径确认', time:'建议准备', desc:'创新能力指标含研发投入、知识产权等' }
+            ],
+            groups: [
+                { title:'评价基础材料', icon:'fa-file-text-o', color:'blue', items:[
+                    { id:'sc1', name:'创新型中小企业评价表', required:true, status:'todo', tip:'线上系统自动生成，需企业确认签章。', sampleName:'评价表样例.pdf', samplePreview:'一、企业基本信息 二、创新能力指标...' },
+                    { id:'sc2', name:'营业执照副本', required:true, status:'done', tip:'注册地在四川省内的有效营业执照。', sampleName:'营业执照样例.jpg', samplePreview:'名称：成都XX科技有限公司...' }
+                ]},
+                { title:'创新与成长性证明', icon:'fa-flask', color:'purple', items:[
+                    { id:'sc3', name:'知识产权清单及证书', required:true, status:'warn', tip:'至少1项Ⅰ类或5项Ⅱ类知识产权。', sampleName:'IP清单.xlsx', samplePreview:'序号 类型 名称 授权日 状态...' },
+                    { id:'sc4', name:'近两年财务报表', required:true, status:'todo', tip:'体现营业收入与利润增长情况。', sampleName:'财务报表.xlsx', samplePreview:'项目 2024年 2025年 增长率...' }
+                ]}
+            ]
+        },
+        {
+            id: 'zj_rdbt',
+            name: '浙江省企业研发费用补助',
+            level: '省级', type: '资金补贴', status: '申报中', statusColor: 'green',
+            icon: 'fa-money', iconColor: 'green',
+            dept: '浙江省科学技术厅',
+            applyUrl: 'https://kjt.zj.gov.cn/',
+            region: { province: '浙江省', city: '', district: '' },
+            deadline: '2027-01-10 (18天后)',
+            subsidy: '按研发费用增量分档补助 ¥20万 - 300万',
+            progress: 70,
+            stages: [
+                { name:'研发费用归集', status:'done', date:'12-05', desc:'按科技口径完成两年研发费用归集', rate:100 },
+                { name:'线上申报', status:'done', date:'12-18', desc:'浙江科技大脑系统提交成功', rate:100 },
+                { name:'市县初审', status:'doing', date:'12-28', desc:'市县科技局形式审查中', rate:60 },
+                { name:'省级核定', status:'pending', date:'02-20', desc:'省科技厅核定补助金额', rate:0 },
+                { name:'资金拨付', status:'pending', date:'03-30', desc:'补助资金下达企业账户', rate:0 }
+            ],
+            reminders: [
+                { lv:'warn', title:'研发费用加计扣除表待上传', time:'3天后', desc:'需A107012表或税务系统截图佐证' },
+                { lv:'done', title:'研发项目立项资料', time:'已完成', desc:'12个研发项目立项报告齐备' }
+            ],
+            groups: [
+                { title:'申报基础材料', icon:'fa-id-card', color:'blue', items:[
+                    { id:'zj1', name:'研发费用补助申请表', required:true, status:'done', tip:'系统自动生成，需与归集表数据一致。', sampleName:'补助申请表样例.pdf', samplePreview:'一、企业基本信息 二、研发费用情况...' },
+                    { id:'zj2', name:'营业执照副本', required:true, status:'done', tip:'浙江省内注册的有效营业执照。', sampleName:'营业执照样例.jpg', samplePreview:'名称：杭州XX技术有限公司...' }
+                ]},
+                { title:'研发费用证明', icon:'fa-line-chart', color:'green', items:[
+                    { id:'zj3', name:'近两年研发费用辅助账', required:true, status:'warn', tip:'按八大费用分类，与加计扣除数据一致。', sampleName:'研发辅助账.xlsx', samplePreview:'年度 人员人工 直接投入 折旧 合计...' },
+                    { id:'zj4', name:'研发项目立项与结题报告', required:true, status:'done', tip:'项目需在科技管理部门备案。', sampleName:'立项报告样例.docx', samplePreview:'研发项目立项报告 项目编号：RD2025-03...' }
+                ]}
+            ]
+        },
+        {
+            id: 'sh_zlzx',
+            name: '上海市专利工作试点企业',
+            level: '市级', type: '资质认定', status: '待申报', statusColor: 'blue',
+            icon: 'fa-shield', iconColor: 'indigo',
+            dept: '上海市知识产权局',
+            applyUrl: 'https://sipa.sh.gov.cn/',
+            region: { province: '上海市', city: '上海市', district: '' },
+            deadline: '2027-04-15 (113天后)',
+            subsidy: '¥30万资助 + 专利优先审查通道',
+            progress: 25,
+            stages: [
+                { name:'专利盘点', status:'doing', date:'12-21', desc:'梳理有效专利与年费缴纳情况', rate:35 },
+                { name:'材料编制', status:'pending', date:'02-28', desc:'专利工作制度与实施成效材料', rate:0 },
+                { name:'区局推荐', status:'pending', date:'03-20', desc:'区知识产权局审核推荐', rate:0 },
+                { name:'市局评审', status:'pending', date:'04-20', desc:'市知识产权局组织评审', rate:0 }
+            ],
+            reminders: [
+                { lv:'info', title:'专利年费缴纳核查', time:'建议准备', desc:'确认全部有效专利年费无欠缴' },
+                { lv:'warn', title:'专利管理制度文件待完善', time:'15天后', desc:'需含管理机构、激励机制、经费保障' }
+            ],
+            groups: [
+                { title:'试点申报材料', icon:'fa-file-text-o', color:'blue', items:[
+                    { id:'sh1', name:'专利工作试点企业申报书', required:true, status:'todo', tip:'重点阐述专利创造、运用、保护、管理四方面成效。', sampleName:'试点申报书样例.pdf', samplePreview:'一、企业专利工作概况 二、试点实施方案...' },
+                    { id:'sh2', name:'营业执照副本', required:true, status:'done', tip:'上海市注册的有效营业执照。', sampleName:'营业执照样例.jpg', samplePreview:'名称：上海XX智能科技有限公司...' }
+                ]},
+                { title:'专利工作证明', icon:'fa-shield', color:'orange', items:[
+                    { id:'sh3', name:'有效专利清单及证书', required:true, status:'warn', tip:'有效专利≥15件，其中发明专利≥3件。', sampleName:'专利清单.xlsx', samplePreview:'序号 专利号 名称 类型 授权日 年费状态...' },
+                    { id:'sh4', name:'专利管理制度文件', required:true, status:'todo', tip:'含专利管理机构、奖励激励、专项经费制度。', sampleName:'专利管理制度.pdf', samplePreview:'XX公司知识产权管理制度 第一章 总则...' }
+                ]}
+            ]
         }
     ];
 
@@ -2324,13 +2517,25 @@
         gqx:  { province: '全国', city: '', district: '' },
         zjtx: { province: '山东省', city: '', district: '' },
         znzz: { province: '山东省', city: '济南市', district: '' },
-        kjxq: { province: '全国', city: '', district: '' }
+        kjxq: { province: '全国', city: '', district: '' },
+        gd_zjtx:  { province: '广东省', city: '', district: '' },
+        js_gqrd:  { province: '江苏省', city: '', district: '' },
+        bj_znzz:  { province: '北京市', city: '北京市', district: '' },
+        sc_cxqy:  { province: '四川省', city: '', district: '' },
+        zj_rdbt:  { province: '浙江省', city: '', district: '' },
+        sh_zlzx:  { province: '上海市', city: '上海市', district: '' }
     };
     // 内置项目的官方申报系统入口（运营可在「申报项目配置」里修改，留空则回落到政策原文链接）
     const PROJECT_APPLY_URL = {
         gqx:  'https://www.innocom.gov.cn/',
         kjxq: 'https://fuwu.most.gov.cn/',
-        zjtx: 'https://gxt.shandong.gov.cn/'
+        zjtx: 'https://gxt.shandong.gov.cn/',
+        gd_zjtx: 'https://gdii.gd.gov.cn/',
+        js_gqrd: 'https://kxjst.jiangsu.gov.cn/',
+        bj_znzz: 'https://jxj.beijing.gov.cn/',
+        sc_cxqy: 'https://jxt.sc.gov.cn/',
+        zj_rdbt: 'https://kjt.zj.gov.cn/',
+        sh_zlzx: 'https://sipa.sh.gov.cn/'
     };
     function _normalizeDeclarationProjects(list) {
         if (!Array.isArray(list)) return list;
@@ -2399,6 +2604,17 @@
     function loadDeclarationProjects() {
         const data = _read(KEYS.DECLARATION_PROJECTS, null);
         if (!data || !Array.isArray(data) || data.length === 0) return JSON.parse(JSON.stringify(DEFAULT_DECLARATION_PROJECTS));
+        // 一次性迁移：把新增的内置种子项目补充到已有配置里（不覆盖运营已改过的项目）
+        if (!_read('ceyuan_mig_decl_seed_v2', null)) {
+            const exist = new Set(data.map(function(p) { return p && p.id; }));
+            const extra = DEFAULT_DECLARATION_PROJECTS.filter(function(p) { return !exist.has(p.id); });
+            _write('ceyuan_mig_decl_seed_v2', 1);
+            if (extra.length > 0) {
+                const merged = data.concat(JSON.parse(JSON.stringify(extra)));
+                _write(KEYS.DECLARATION_PROJECTS, merged);
+                return _normalizeDeclarationProjects(merged);
+            }
+        }
         return _normalizeDeclarationProjects(data);
     }
 

@@ -981,7 +981,6 @@
             hasItems = true;
             var active = p.id === CURRENT_PROJECT_ID;
             var inPlan = planIds.indexOf(p.id) > -1;
-            var sc = { green:'bg-green-50 text-green-600', orange:'bg-orange-50 text-orange-500', blue:'bg-blue-50 text-blue-600' }[p.statusColor] || 'bg-slate-100 text-slate-500';
             var lc = { '国家级':'bg-red-50 text-red-500', '省级':'bg-orange-50 text-orange-500', '市级':'bg-blue-50 text-blue-500', '区县级':'bg-cyan-50 text-cyan-600' }[p.level] || 'bg-slate-100 text-slate-500';
             var pct = projectDonePct(p);
             // 单行紧凑：名称 + 徽标 + 完成度 + 明确的「加入申报」按钮
@@ -993,8 +992,6 @@
             html += '  </div>';
             html += '  <div class="flex items-center gap-1 mt-1.5">';
             html += '    <span class="px-1 py-px rounded '+lc+' text-[9px] font-bold flex-shrink-0">'+p.level+'</span>';
-            html += '    <span class="px-1 py-px rounded '+sc+' text-[9px] font-bold flex-shrink-0">'+p.status+'</span>';
-            if (inPlan) html += '    <span class="px-1 py-px rounded bg-indigo-100 text-indigo-600 text-[9px] font-bold flex-shrink-0">计划中</span>';
             html += '  </div>';
             if (inPlan) {
                 html += '  <button onclick="togglePlan(\''+p.id+'\', event)" class="mt-2 w-full py-1 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-600 text-[10px] font-bold hover:bg-rose-50 hover:border-rose-200 hover:text-rose-500 transition-all" title="点击移出申报计划"><i class="fa fa-check mr-1"></i>已加入申报 · 点击移出</button>';
@@ -1155,11 +1152,9 @@
         // ===== 材料包头部 =====
         var lc = { '国家级':'bg-red-50 text-red-500', '省级':'bg-orange-50 text-orange-500', '市级':'bg-blue-50 text-blue-500' }[p.level];
         var tc = { '资金补贴':'bg-blue-50 text-blue-600', '税收减免':'bg-green-50 text-green-600', '资质认定':'bg-purple-50 text-purple-600', '资质入库':'bg-indigo-50 text-indigo-600' }[p.type];
-        var sc = { green:'bg-green-50 text-green-600', orange:'bg-orange-50 text-orange-500', blue:'bg-blue-50 text-blue-600' }[p.statusColor];
         document.getElementById('pkgBadges').innerHTML =
             '<span class="px-2 py-0.5 rounded '+lc+' text-[10px] font-bold">'+p.level+'</span>'+
-            '<span class="px-2 py-0.5 rounded '+tc+' text-[10px] font-bold">'+p.type+'</span>'+
-            '<span class="px-2 py-0.5 rounded '+sc+' text-[10px] font-bold">'+p.status+'</span>';
+            '<span class="px-2 py-0.5 rounded '+tc+' text-[10px] font-bold">'+p.type+'</span>';
         document.getElementById('pkgTitle').innerText = p.name;
         // ===== 按客户所在地区合并材料（省→市→区县继承差异），并渲染匹配提示条 =====
         MERGED_VIEW = buildMergedView(p);
@@ -1626,10 +1621,8 @@
     function renderProgressBoard(p) {
         // 徽章 + 标题 + 信息
         var lc = { '国家级':'bg-red-50 text-red-500', '省级':'bg-orange-50 text-orange-500', '市级':'bg-blue-50 text-blue-500', '区县级':'bg-cyan-50 text-cyan-600' }[p.level] || 'bg-slate-100 text-slate-500';
-        var sc = { green:'bg-green-50 text-green-600', orange:'bg-orange-50 text-orange-500', blue:'bg-blue-50 text-blue-600' }[p.statusColor] || 'bg-slate-100 text-slate-500';
         document.getElementById('boardBadges').innerHTML =
-            '<span class="px-1.5 py-px rounded '+lc+' text-[9px] font-bold">'+p.level+'</span>'+
-            '<span class="px-1.5 py-px rounded '+sc+' text-[9px] font-bold">'+(p.status||'待申报')+'</span>';
+            '<span class="px-1.5 py-px rounded '+lc+' text-[9px] font-bold">'+p.level+'</span>';
         document.getElementById('boardTitle').innerText = p.name;
         document.getElementById('boardDept').innerText = p.dept || '待补充';
         document.getElementById('boardDeadline').innerText = p.deadline || '待定';

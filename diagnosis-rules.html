@@ -373,8 +373,9 @@
             toDSL: function(cfg) {
                 var parts = cfg.parts || [];
                 var expr = parts.map(function(p) {
-                    var base = p.field + ' * ' + (p.coef || 1);
-                    if (p.bonusOnPass) base += ' + (' + p.field + ' ' + p.bonusOp + ' ' + p.bonusVal + ' ? ' + (p.bonusScore || 0) + ' : 0)';
+                    var f = fieldToExpr(p.field, true); // array 字段自动包 sum()，按三年合计计分
+                    var base = f + ' * ' + (p.coef || 1);
+                    if (p.bonusOnPass) base += ' + (' + f + ' ' + p.bonusOp + ' ' + p.bonusVal + ' ? ' + (p.bonusScore || 0) + ' : 0)';
                     return base;
                 }).join(' + ');
                 return {
@@ -384,8 +385,10 @@
             toNL: function(cfg) {
                 var parts = cfg.parts || [];
                 var lines = parts.map(function(p) {
-                    var s = '每 <b>' + fieldLabel(p.field) + '</b> × <b>' + (p.coef || 1) + '分</b>';
-                    if (p.bonusOnPass) s += '，若 ' + fieldLabel(p.field) + ' ' + opLabel(p.bonusOp) + ' ' + p.bonusVal + ' 额外加 ' + p.bonusScore + ' 分';
+                    var f = FIELD_MAP.find(function(x){ return x.key === p.field; }) || {};
+                    var name = fieldLabel(p.field) + (f.type === 'array' ? '（三年合计）' : '');
+                    var s = '每 <b>' + name + '</b> × <b>' + (p.coef || 1) + '分</b>';
+                    if (p.bonusOnPass) s += '，若 ' + name + ' ' + opLabel(p.bonusOp) + ' ' + p.bonusVal + ' 额外加 ' + p.bonusScore + ' 分';
                     return s;
                 }).join('；');
                 return lines + '（满分 ' + cfg.max + '）';
@@ -1131,7 +1134,7 @@
                 '<div class="flex items-center gap-2 mb-2">' +
                     '<span class="text-xs text-slate-500 font-bold">基础分</span>' +
                     '<select data-row="' + i + '" data-sub="field" data-container="linearParts" class="linear-field flex-1 px-2 py-1.5 border border-slate-200 rounded text-sm">' +
-                        '<option value="">选字段</option>' + fieldOptions('number').map(function(o) {
+                        '<option value="">选字段</option>' + fieldOptions('number', 'linear').map(function(o) {
                             return '<option value="' + o.value + '" ' + (r.field === o.value ? 'selected' : '') + '>' + o.label + '</option>';
                         }).join('') + '</select>' +
                     '<span class="text-xs text-slate-500">每 ×</span>' +
@@ -1161,7 +1164,7 @@
             '<div class="border border-slate-200 rounded-lg p-3">' +
                 '<div class="flex items-center gap-2 mb-2">' +
                     '<span class="text-xs text-slate-500 font-bold">基础分</span>' +
-                    '<select data-row="' + idx + '" data-sub="field" data-container="linearParts" class="linear-field flex-1 px-2 py-1.5 border border-slate-200 rounded text-sm"><option value="">选字段</option>' + fieldOptions('number').map(function(o) {
+                    '<select data-row="' + idx + '" data-sub="field" data-container="linearParts" class="linear-field flex-1 px-2 py-1.5 border border-slate-200 rounded text-sm"><option value="">选字段</option>' + fieldOptions('number', 'linear').map(function(o) {
                         return '<option value="' + o.value + '">' + o.label + '</option>';
                     }).join('') + '</select>' +
                     '<span class="text-xs text-slate-500">每 ×</span>' +

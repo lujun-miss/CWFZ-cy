@@ -140,17 +140,18 @@ var modalTplManual = false; // 用户是否手动改过（true 时 type 改变�
 var GROUP_ORDER = ['基础信息','荣誉资质','知识产权','数字化','研发管理','财务数据','派生指标','基础资格','核心指标','专业化','精细化','特色化','新颖化','产业链','品牌化','自定义'];
 
 // type → 可用于哪些规则模板（diagnosis-rules.html 里 6 种模板）
+// note：该数据类型的计算口径备注，显示在"数据类型"下拉框下方
 var TYPE_RULE_MAP = {
-    number: { rules: ['占比达标 · 分子/分母', '数量达标 · 指标', '得分映射 · 参考字段', '线性计算 · 因子'], color: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
-    array:  { rules: ['占比达标 · 分子/分母（自动 sum 近三年）', '线性计算 · 因子'], color: 'bg-pink-50 text-pink-600 border-pink-100' },
-    bool:   { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-emerald-50 text-emerald-600 border-emerald-100' },
-    enum:   { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-purple-50 text-purple-600 border-purple-100' },
-    string: { rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-slate-50 text-slate-600 border-slate-200' },
-    date:   { rules: ['数量达标 · 指标（自动算年限）'], color: 'bg-amber-50 text-amber-600 border-amber-100' },
-    count:  { rules: ['占比达标 · 分子/分母', '数量达标 · 指标'], color: 'bg-green-50 text-green-600 border-green-100' }
+    number: { note: '单个数值。直接参与四则运算与区间比较，原值使用。', rules: ['占比达标 · 分子/分母', '数量达标 · 指标', '得分映射 · 参考字段', '线性计算 · 因子'], color: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
+    array:  { note: '近三年数组（3 个数，索引 0/1/2 = 前年/去年/今年）。参与计算时自动按 sum() 取三年合计，不做单年取值。', rules: ['占比达标 · 分子/分母（自动 sum 近三年）', '线性计算 · 因子（自动 sum 近三年）'], color: 'bg-pink-50 text-pink-600 border-pink-100' },
+    bool:   { note: '是/否 二值。仅用于相等判断，不参与数值运算。', rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-emerald-50 text-emerald-600 border-emerald-100' },
+    enum:   { note: '预设枚举值（如 全国前列/区域前列）。按字符串相等判断，选项需在字典里维护。', rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-purple-50 text-purple-600 border-purple-100' },
+    string: { note: '自由文本。按字符串相等判断，可自由录入期望值。', rules: ['条件选择 · 判断字段', '多条件组合'], color: 'bg-slate-50 text-slate-600 border-slate-200' },
+    date:   { note: '日期。数量达标时自动换算为年限（yearsSince），输出为"年"，带 1 位小数。', rules: ['数量达标 · 指标（自动算年限）'], color: 'bg-amber-50 text-amber-600 border-amber-100' },
+    count:  { note: '数量统计值（按数值处理）。可直接比较大小，也可作占比的分子/分母。', rules: ['占比达标 · 分子/分母', '数量达标 · 指标'], color: 'bg-green-50 text-green-600 border-green-100' }
 };
 function typeRules(type) {
-    return TYPE_RULE_MAP[type] || { rules: ['自定义（未在模板中使用）'], color: 'bg-slate-50 text-slate-500 border-slate-200' };
+    return TYPE_RULE_MAP[type] || { note: '自定义类型，未在规则模板中使用。', rules: ['自定义（未在模板中使用）'], color: 'bg-slate-50 text-slate-500 border-slate-200' };
 }
 
 // 点击徽章切换该字段是否适用某模板 → 直接持久化
@@ -294,8 +295,10 @@ function closeModal() {
 function updateTypeHint() {
     var t = document.getElementById('fType').value;
     var info = typeRules(t);
-    // 简化：直接把规则名连成一行，短而清晰
-    document.getElementById('typeHint').textContent = '自动出现在规则模板下拉：' + info.rules.join(' ｜ ');
+    // 计算口径备注（第一行）+ 可用规则模板（第二行）
+    document.getElementById('typeHint').innerHTML =
+        '<div class="text-slate-500"><b>计算口径：</b>' + info.note + '</div>' +
+        '<div class="text-slate-400 mt-0.5">可出现在规则模板：' + info.rules.join(' ｜ ') + '</div>';
 
     // 同步更新弹窗里的适用规则模板 badge
     // 只有当用户还没手动勾选过（modalTplManual=false）时，才按 type 自动重置
